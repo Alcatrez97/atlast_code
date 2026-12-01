@@ -21,9 +21,12 @@ import { WorkflowInstancesPage } from './components/WorkflowInstancesPage';
 import { CustomerFormsPage } from './components/CustomerFormsPage';
 import { ExecutionHistory } from './components/ExecutionHistory';
 import { EventRegistryPage } from './components/EventRegistryPage';
+import { JourneyExplorerPage } from './components/journey/JourneyExplorerPage';
+import { JourneyStudioPage } from './components/journey/JourneyStudioPage';
 import { ConfirmModal } from './components/ConfirmModal';
 // Icon imports for left collapsible navigation drawer
-import { FileText, Inbox, Sliders, Plug, Activity, FileSpreadsheet, LayoutDashboard, History, Bell } from 'lucide-react';
+import { tokens } from './theme.js';
+import { FileText, Inbox, Sliders, Plug, Activity, FileSpreadsheet, LayoutDashboard, History, Bell, Compass, Wrench, Workflow } from 'lucide-react';
 const App = () => {
     const { setWorkflows, selectedWorkflow, setSelectedWorkflow, currentView, sidebarOpen, themeMode, setView, confirmModalState, showConfirm, showAlert } = useWorkflowStore();
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -246,71 +249,122 @@ const App = () => {
         setSelectedWorkflow(workflow);
         setVersionDrawerOpen(true);
     };
-    const sidebarNavItems = [
-        { label: 'Context Schemas', view: 'contextSchema', icon: FileText },
-        { label: 'Bucket Registry', view: 'buckets', icon: Inbox },
-        { label: 'Rule Registry', view: 'rules', icon: Sliders },
-        { label: 'Event Registry', view: 'events', icon: Bell },
-        { label: 'Integrations', view: 'integrations', icon: Plug },
-        { label: 'Instances', view: 'instances', icon: Activity },
-        { label: 'Bucket Workload', view: 'bucketWorkload', icon: LayoutDashboard },
-        { label: 'Customer Forms', view: 'customerForms', icon: FileSpreadsheet },
-        { label: 'Execution History', view: 'executions', icon: History },
+    const sidebarGroups = [
+        {
+            title: 'Core',
+            items: [
+                { label: 'Dashboard', view: 'dashboard', icon: LayoutDashboard },
+                { label: 'Manage Workflows', view: 'manageWorkflows', icon: Workflow },
+            ],
+        },
+        {
+            title: 'Investigation',
+            items: [
+                { label: 'Journey Explorer', view: 'journeyExplorer', icon: Compass },
+                { label: 'Journey Studio', view: 'journeyStudio', icon: Wrench },
+            ],
+        },
+        {
+            title: 'Registries',
+            items: [
+                { label: 'Context Schemas', view: 'contextSchema', icon: FileText },
+                { label: 'Bucket Registry', view: 'buckets', icon: Inbox },
+                { label: 'Rule Registry', view: 'rules', icon: Sliders },
+                { label: 'Event Registry', view: 'events', icon: Bell },
+                { label: 'Integrations', view: 'integrations', icon: Plug },
+            ],
+        },
+        {
+            title: 'Operations',
+            items: [
+                { label: 'Instances', view: 'instances', icon: Activity },
+                { label: 'Bucket Workload', view: 'bucketWorkload', icon: LayoutDashboard },
+                { label: 'Customer Forms', view: 'customerForms', icon: FileSpreadsheet },
+                { label: 'Execution History', view: 'executions', icon: History },
+            ],
+        },
     ];
     return (<ThemeProvider theme={getTheme(themeMode)}>
       <CssBaseline />
-      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh', bgcolor: 'background.default', transition: 'background-color 0.25s ease-in-out' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh', bgcolor: 'background.default', transition: 'background-color 0.2s ease' }}>
         {currentView === 'designer' ? (<DesignerCanvas onRefreshWorkflows={fetchWorkflows} onShowNotification={showSnackbar}/>) : currentView === 'executor' ? (<ExecutionPanel onShowNotification={showSnackbar}/>) : currentView === 'replay' ? (<ExecutionReplayPage onShowNotification={showSnackbar}/>) : (<>
             <Navbar />
-            <Box sx={{ display: 'flex', flexGrow: 1, overflow: 'hidden', height: 'calc(100vh - 64px)' }}>
+            <Box sx={{ display: 'flex', flexGrow: 1, overflow: 'hidden', height: `calc(100vh - ${tokens.layout.headerHeight}px)` }}>
               <Box sx={{
-                width: sidebarOpen ? 260 : 64,
+                width: sidebarOpen ? tokens.layout.sidebarExpanded : tokens.layout.sidebarCollapsed,
                 flexShrink: 0,
-                bgcolor: '#2F3043',
-                borderRight: 'none',
+                bgcolor: tokens.colors.nav.bg,
+                borderRight: `1px solid ${tokens.colors.nav.border}`,
                 transition: 'width 0.15s ease-in-out',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 1,
-                py: 2,
-                px: sidebarOpen ? 2 : 1,
+                gap: 3,
+                py: 4,
+                px: sidebarOpen ? 2.5 : 1.5,
                 overflowX: 'hidden',
                 overflowY: 'auto',
                 whiteSpace: 'nowrap',
                 height: '100%'
             }}>
-                {sidebarNavItems.map((item) => {
-                const isActive = currentView === item.view;
-                const IconComponent = item.icon;
-                return (<Button key={item.view} onClick={() => setView(item.view)} sx={{
-                        justifyContent: sidebarOpen ? 'flex-start' : 'center',
-                        px: sidebarOpen ? 2 : 0,
+                {sidebarGroups.map((group) => (
+                  <Box key={group.title} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                    {sidebarOpen && (
+                      <Typography sx={{
+                        px: 2.5,
                         py: 1,
-                        minWidth: 0,
-                        minHeight: 40,
-                        borderRadius: '6px',
-                        borderLeft: isActive ? '3px solid #EE2737' : '3px solid transparent',
-                        bgcolor: isActive ? 'rgba(238, 39, 55, 0.1)' : 'transparent',
-                        color: isActive ? '#FFFFFF' : '#ACACB4',
-                        '&:hover': {
-                            bgcolor: isActive ? 'rgba(238, 39, 55, 0.15)' : 'rgba(255, 255, 255, 0.05)',
-                        }
-                    }} title={!sidebarOpen ? item.label : undefined}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: isActive ? '#EE2737' : '#ACACB4' }}>
-                        <IconComponent size={18}/>
-                      </Box>
-                      {sidebarOpen && (<Typography sx={{ ml: 2, fontWeight: 500, fontSize: '14px', textTransform: 'none', color: isActive ? '#EE2737' : '#ACACB4' }}>
-                          {item.label}
-                        </Typography>)}
-                    </Button>);
-            })}
+                        fontSize: '10px',
+                        fontWeight: 700,
+                        letterSpacing: '0.08em',
+                        textTransform: 'uppercase',
+                        color: tokens.colors.nav.sectionLabel,
+                      }}>
+                        {group.title}
+                      </Typography>
+                    )}
+                    {group.items.map((item) => {
+                      const isActive = currentView === item.view;
+                      const IconComponent = item.icon;
+                      return (
+                        <Button
+                          key={item.view}
+                          onClick={() => setView(item.view)}
+                          title={!sidebarOpen ? item.label : undefined}
+                          sx={{
+                            justifyContent: sidebarOpen ? 'flex-start' : 'center',
+                            px: sidebarOpen ? 2.5 : 0,
+                            py: 1.5,
+                            minWidth: 0,
+                            height: 36,
+                            borderRadius: '6px',
+                            borderLeft: isActive ? `2px solid ${tokens.colors.brand.crimson.main}` : '2px solid transparent',
+                            bgcolor: isActive ? tokens.colors.nav.bgActive : 'transparent',
+                            color: isActive ? tokens.colors.nav.textActive : tokens.colors.nav.text,
+                            '&:hover': {
+                              bgcolor: isActive ? tokens.colors.nav.bgActive : tokens.colors.nav.bgHover,
+                              color: '#FFFFFF',
+                            },
+                          }}
+                        >
+                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: isActive ? tokens.colors.brand.crimson.main : 'inherit' }}>
+                            <IconComponent size={17} />
+                          </Box>
+                          {sidebarOpen && (
+                            <Typography sx={{ ml: 2.5, fontWeight: isActive ? 600 : 500, fontSize: '13px', color: 'inherit' }}>
+                              {item.label}
+                            </Typography>
+                          )}
+                        </Button>
+                      );
+                    })}
+                  </Box>
+                ))}
               </Box>
 
-              <Box sx={{ flexGrow: 1, overflowY: 'auto', height: '100%' }}>
+              <Box sx={{ flexGrow: 1, overflowY: 'auto', height: '100%', width: '100%' }}>
                 {currentView === 'manageWorkflows' ? (<ManageWorkflowsPage onOpenCreate={() => setCreateDialogOpen(true)} onOpenVersions={handleOpenVersions} onDeleteWorkflow={handleDeleteWorkflow} onShowNotification={showSnackbar} onOpenCopy={(wf) => {
                     setCopyWorkflowSource(wf);
                     setCopyDialogOpen(true);
-                }}/>) : currentView === 'contextSchema' ? (<ContextSchemaPage onShowNotification={showSnackbar}/>) : currentView === 'buckets' ? (<BucketRegistryPage onShowNotification={showSnackbar}/>) : currentView === 'rules' ? (<RuleRegistryPage onShowNotification={showSnackbar}/>) : currentView === 'ruleHelp' ? (<RuleHelpPage onShowNotification={showSnackbar}/>) : currentView === 'bucketHelp' ? (<BucketHelpPage onShowNotification={showSnackbar}/>) : currentView === 'events' ? (<EventRegistryPage onShowNotification={showSnackbar}/>) : currentView === 'integrations' ? (<IntegrationRegistryPage onShowNotification={showSnackbar}/>) : currentView === 'bucketWorkload' ? (<BucketWorkloadPage onShowNotification={showSnackbar}/>) : currentView === 'instances' ? (<WorkflowInstancesPage onShowNotification={showSnackbar}/>) : currentView === 'customerForms' ? (<CustomerFormsPage onShowNotification={showSnackbar}/>) : currentView === 'executions' ? (<ExecutionHistory onShowNotification={showSnackbar}/>) : (<Dashboard />)}
+                }}/>) : currentView === 'contextSchema' ? (<ContextSchemaPage onShowNotification={showSnackbar}/>) : currentView === 'buckets' ? (<BucketRegistryPage onShowNotification={showSnackbar}/>) : currentView === 'rules' ? (<RuleRegistryPage onShowNotification={showSnackbar}/>) : currentView === 'ruleHelp' ? (<RuleHelpPage onShowNotification={showSnackbar}/>) : currentView === 'bucketHelp' ? (<BucketHelpPage onShowNotification={showSnackbar}/>) : currentView === 'events' ? (<EventRegistryPage onShowNotification={showSnackbar}/>) : currentView === 'integrations' ? (<IntegrationRegistryPage onShowNotification={showSnackbar}/>) : currentView === 'bucketWorkload' ? (<BucketWorkloadPage onShowNotification={showSnackbar}/>) : currentView === 'instances' ? (<WorkflowInstancesPage onShowNotification={showSnackbar}/>) : currentView === 'customerForms' ? (<CustomerFormsPage onShowNotification={showSnackbar}/>) : currentView === 'executions' ? (<ExecutionHistory onShowNotification={showSnackbar}/>) : currentView === 'journeyExplorer' ? (<JourneyExplorerPage onShowNotification={showSnackbar}/>) : currentView === 'journeyStudio' ? (<JourneyStudioPage onShowNotification={showSnackbar}/>) : (<Dashboard />)}
               </Box>
             </Box>
           </>)}

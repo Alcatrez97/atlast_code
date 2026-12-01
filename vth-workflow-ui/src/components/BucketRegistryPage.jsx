@@ -1,40 +1,46 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Container, Grid, Paper, Typography, Button, Card, CardContent, CardActions, Chip, IconButton, InputBase, CircularProgress, Divider } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import AddIcon from '@mui/icons-material/Add';
-import DeleteIcon from '@mui/icons-material/Delete';
-import EditIcon from '@mui/icons-material/Edit';
-import SearchIcon from '@mui/icons-material/Search';
-import TimerIcon from '@mui/icons-material/Timer';
-import GroupIcon from '@mui/icons-material/Group';
+import {
+  Box, Button, Card, Chip, CircularProgress, Divider, IconButton, Tooltip, Typography
+} from '@mui/material';
+import { Clock, Edit2, Layers, Plus, Trash2, Users } from 'lucide-react';
 import { useWorkflowStore } from '../store/workflowStore.js';
 import { BucketFormDrawer } from './BucketFormDrawer';
+import { EmptyState, PageHeader, SearchToolbar, StatusBadge } from './ui';
+
+const getOutcomeColor = (name = '') => {
+  const n = name.toLowerCase();
+  if (n.includes('accept') || n.includes('approve') || n.includes('success')) return 'success';
+  if (n.includes('reject') || n.includes('deny') || n.includes('fail')) return 'error';
+  if (n.includes('park') || n.includes('hold') || n.includes('defer')) return 'warning';
+  return 'default';
+};
+
 export const BucketRegistryPage = ({ onShowNotification }) => {
-  const { goBack, setView, showConfirm } = useWorkflowStore();
+  const { goBack, showConfirm } = useWorkflowStore();
   const [buckets, setBuckets] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedBucket, setSelectedBucket] = useState(null);
+
   const fetchBuckets = async () => {
     setLoading(true);
     try {
       const res = await fetch('/api/buckets');
-      if (!res.ok)
-        throw new Error('Failed to fetch buckets');
+      if (!res.ok) throw new Error('Failed to fetch buckets');
       const data = await res.json();
-      setBuckets(data);
-    }
-    catch (err) {
+      setBuckets(Array.isArray(data) ? data : []);
+    } catch (err) {
       onShowNotification(err.message, 'error');
-    }
-    finally {
+    } finally {
       setLoading(false);
     }
   };
+
   useEffect(() => {
     fetchBuckets();
   }, []);
+
   const handleDelete = async (id, e) => {
     e.stopPropagation();
     const isConfirmed = await showConfirm({
@@ -44,193 +50,254 @@ export const BucketRegistryPage = ({ onShowNotification }) => {
       cancelText: 'Cancel',
       severity: 'error'
     });
-    if (!isConfirmed)
-      return;
+    if (!isConfirmed) return;
     try {
       const res = await fetch(`/api/buckets/${id}`, { method: 'DELETE' });
-      if (!res.ok)
-        throw new Error('Failed to delete bucket');
+      if (!res.ok) throw new Error('Failed to delete bucket');
       onShowNotification('Bucket deleted from registry', 'success');
       await fetchBuckets();
-    }
-    catch (err) {
+    } catch (err) {
       onShowNotification(err.message, 'error');
     }
   };
+
   const handleEdit = (bucket) => {
     setSelectedBucket(bucket);
     setDrawerOpen(true);
   };
+
   const handleCreateNew = () => {
     setSelectedBucket(null);
     setDrawerOpen(true);
   };
-  const getPriorityColor = (p) => {
-    switch (p?.toUpperCase()) {
-      case 'CRITICAL': return { bg: 'rgba(239, 68, 68, 0.15)', text: '#ef4444', border: 'rgba(239, 68, 68, 0.3)' };
-      case 'HIGH': return { bg: 'rgba(249, 115, 22, 0.15)', text: '#f97316', border: 'rgba(249, 115, 22, 0.3)' };
-      case 'MEDIUM': return { bg: 'rgba(234, 179, 8, 0.15)', text: '#eab308', border: 'rgba(234, 179, 8, 0.3)' };
-      case 'LOW': return { bg: 'rgba(34, 197, 94, 0.15)', text: '#22c55e', border: 'rgba(34, 197, 94, 0.3)' };
-      default: return { bg: 'rgba(148, 163, 184, 0.15)', text: '#94a3b8', border: 'rgba(148, 163, 184, 0.3)' };
-    }
-  };
-  const filteredBuckets = buckets.filter(b => b.name.toLowerCase().includes(search.toLowerCase()) ||
-    b.bucketId.toLowerCase().includes(search.toLowerCase()) ||
-    (b.category && b.category.toLowerCase().includes(search.toLowerCase())) ||
-    (b.ownerGroup && b.ownerGroup.toLowerCase().includes(search.toLowerCase())));
-  return (<Box sx={{ bgcolor: 'background.default', minHeight: '92vh', py: 4, color: 'text.primary', transition: 'background-color 0.25s ease-in-out' }}>
-    <Container maxWidth={false} sx={{ px: { xs: 2, sm: 3, md: 4 } }}>
-      {/* Title bar */}
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', mb: 4, gap: 2 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <IconButton onClick={() => goBack()} sx={{ color: '#2F3043', border: '1px solid #2f304344' }}>
-            <ArrowBackIcon />
-          </IconButton>
-          <Box>
-            <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: '-0.5px' }}>
-              Outcome Bucket Registry
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Configure operational endpoints, SLAs, and assignment owners for business outcomes.
-            </Typography>
-          </Box>
-        </Box>
-        <Box sx={{ display: 'flex', gap: 2 }}>
-          <Button variant="outlined" onClick={() => setView('bucketHelp')} sx={{
-            borderColor: '#686b9744',
-            color: '#2F3043',
-            fontWeight: 700,
-            '&:hover': {
-              borderColor: '#686b9744',
-              bgcolor: 'rgba(104, 107, 151, 0.12)',
-            }
-          }}>
-            Outcome Bucket Guide
-          </Button>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={handleCreateNew} sx={{
-            background: 'linear-gradient(135deg, #686b97ff 0%, #2F3043 100%)',
-            boxShadow: '0 1px 1px #686b97ff',
-            fontWeight: 700,
-            '&:hover': { background: 'linear-gradient(135deg,  #686b97ff 100%)' }
-          }}>
+
+  const filtered = buckets.filter(b =>
+    b.bucketCode?.toLowerCase().includes(search.toLowerCase()) ||
+    b.bucketName?.toLowerCase().includes(search.toLowerCase()) ||
+    b.description?.toLowerCase().includes(search.toLowerCase()) ||
+    b.ownerGroup?.toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <Box sx={{ width: '100%', px: { xs: 2.5, md: 3.5 }, py: 3 }}>
+      <PageHeader
+        title="Bucket Registry"
+        subtitle="Configure operational queues, SLA thresholds, owner groups, and resolution outcomes."
+        badge={`${buckets.length} registered`}
+        onBack={goBack}
+        actions={
+          <Button
+            variant="contained"
+            startIcon={<Plus size={16} />}
+            onClick={handleCreateNew}
+          >
             Register Bucket
           </Button>
+        }
+      />
+
+      <SearchToolbar
+        value={search}
+        onChange={setSearch}
+        placeholder="Filter by bucket code, name, description, or owner group..."
+        rightSlot={
+          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, px: 1 }}>
+            Showing {filtered.length} of {buckets.length}
+          </Typography>
+        }
+      />
+
+      {loading ? (
+        <Box sx={{ display: 'flex', justifyContent: 'center', p: 8 }}>
+          <CircularProgress size={32} />
         </Box>
-      </Box>
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon={Layers}
+          title={search ? 'No matching buckets' : 'No buckets registered'}
+          description={
+            search
+              ? `No buckets matched "${search}". Clear your search filter to view all registered buckets.`
+              : 'Create your first operational bucket to route manual review or exception tasks.'
+          }
+          action={
+            !search && (
+              <Button variant="contained" startIcon={<Plus size={16} />} onClick={handleCreateNew}>
+                Register Bucket
+              </Button>
+            )
+          }
+        />
+      ) : (
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: {
+              xs: '1fr',
+              sm: 'repeat(2, 1fr)',
+              lg: 'repeat(3, 1fr)',
+              xl: 'repeat(4, 1fr)',
+            },
+            gap: 2,
+            alignItems: 'stretch',
+          }}
+        >
+          {filtered.map((b) => {
+            const outcomes = b.possibleOutcomes && b.possibleOutcomes.length > 0
+              ? b.possibleOutcomes
+              : [{ name: 'Accept' }, { name: 'Reject' }];
 
-      {/* Search bar */}
-      <Paper sx={{
-        p: '4px 12px', display: 'flex', alignItems: 'center', mb: 4,
-        bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: 2
-      }}>
-        <SearchIcon sx={{ color: 'text.secondary', mr: 1 }} />
-        <InputBase placeholder="Search buckets by ID, Name, Owner, or Category..." value={search} onChange={(e) => setSearch(e.target.value)} sx={{ ml: 1, flex: 1, color: 'text.primary', fontSize: '14px' }} />
-      </Paper>
+            return (
+              <Card
+                key={b.id}
+                onClick={() => handleEdit(b)}
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  cursor: 'pointer',
+                  transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
+                  '&:hover': {
+                    borderColor: 'primary.main',
+                  },
+                }}
+              >
+                <Box sx={{ p: 2 }}>
+                  {/* Header Row: Code + Priority + Actions */}
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          fontFamily: 'monospace',
+                          fontWeight: 700,
+                          color: 'primary.main',
+                          bgcolor: 'rgba(237, 27, 36, 0.08)',
+                          px: 0.75,
+                          py: 0.25,
+                          borderRadius: 1,
+                        }}
+                        noWrap
+                      >
+                        {b.bucketCode}
+                      </Typography>
+                      {b.priority && <StatusBadge status={b.priority} />}
+                      {!b.active && <StatusBadge status="FAILED" label="SUSPENDED" />}
+                    </Box>
 
-      {/* Loading / Content */}
-      {loading && buckets.length === 0 ? (<Box sx={{ display: 'flex', justifyContent: 'center', py: 12 }}>
-        <CircularProgress color="secondary" />
-      </Box>) : filteredBuckets.length === 0 ? (<Box sx={{
-        p: 8, border: '1px dashed', borderColor: 'divider', borderRadius: 2,
-        textAlign: 'center', bgcolor: 'background.paper'
-      }}>
-        <Typography variant="body1" color="text.secondary">
-          No outcome buckets found. Click "Register Bucket" to create one.
-        </Typography>
-      </Box>) : (<Grid container spacing={3}>
-        {filteredBuckets.map((b) => {
-          const colors = getPriorityColor(b.priority);
-          return (<Grid size={{ xs: 12, sm: 6, md: 4 }} key={b.id}>
-            <Card sx={{
-              height: '100%', display: 'flex', flexDirection: 'column',
-              bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider',
-              transition: 'transform 0.2s, border-color 0.2s',
-              '&:hover': {
-                transform: 'translateY(-2px)',
-                borderColor: colors.border
-              }
-            }}>
-              <CardContent sx={{ flexGrow: 1, p: 2.5 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                  <Box>
-                    <Typography variant="caption" sx={{
-                      fontFamily: 'monospace', color: '#a855f7', fontWeight: 800,
-                      letterSpacing: '1px', display: 'block', mb: 0.5
-                    }}>
-                      {b.bucketId}
-                    </Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
-                      {b.name}
-                    </Typography>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25, flexShrink: 0 }}>
+                      <Tooltip title="Edit bucket">
+                        <IconButton
+                          size="small"
+                          onClick={(e) => { e.stopPropagation(); handleEdit(b); }}
+                          sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
+                        >
+                          <Edit2 size={14} />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Delete bucket">
+                        <IconButton
+                          size="small"
+                          onClick={(e) => handleDelete(b.id, e)}
+                          sx={{ color: 'text.secondary', '&:hover': { color: 'error.main' } }}
+                        >
+                          <Trash2 size={14} />
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
                   </Box>
-                  {/* Priority Badge */}
-                  <Chip label={b.priority} size="small" sx={{
-                    height: 20, fontSize: '9px', fontWeight: 800,
-                    bgcolor: colors.bg, color: colors.text,
-                    border: `1px solid ${colors.border}`
-                  }} />
+
+                  {/* Name & Description */}
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: '0.95rem', lineHeight: 1.3, mb: 0.5 }}>
+                    {b.bucketName}
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{
+                      fontSize: '0.8125rem',
+                      lineHeight: 1.45,
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                      mb: 1.5,
+                      minHeight: '2.35em',
+                    }}
+                  >
+                    {b.description || 'No description provided.'}
+                  </Typography>
+
+                  {/* Category + Outcomes */}
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, alignItems: 'center' }}>
+                    {b.category && (
+                      <Chip
+                        label={b.category}
+                        size="small"
+                        variant="outlined"
+                        sx={{ height: 20, fontSize: '0.68rem', fontWeight: 600 }}
+                      />
+                    )}
+                    {outcomes.map((o) => (
+                      <Chip
+                        key={o.name}
+                        label={o.name}
+                        size="small"
+                        color={getOutcomeColor(o.name)}
+                        variant="outlined"
+                        sx={{ height: 20, fontSize: '0.68rem', fontWeight: 600 }}
+                      />
+                    ))}
+                  </Box>
                 </Box>
 
-                <Typography variant="body2" color="text.secondary" sx={{
-                  minHeight: 40, mb: 2, display: '-webkit-box',
-                  WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden'
-                }}>
-                  {b.description || 'No description provided.'}
-                </Typography>
-
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 1.5 }}>
-                  {b.category && (<Chip label={b.category} size="small" variant="outlined" sx={{ height: 18, fontSize: '8px', borderColor: 'rgba(255,255,255,0.08)' }} />)}
-                  {!b.active && (<Chip label="SUSPENDED" size="small" color="error" sx={{ height: 18, fontSize: '8px', fontWeight: 700 }} />)}
+                {/* Footer Metadata Bar: SLA + Owner */}
+                <Box>
+                  <Divider />
+                  <Box
+                    sx={{
+                      px: 2,
+                      py: 1.25,
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 1.5,
+                      bgcolor: 'action.hover',
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                      <Clock size={13} />
+                      <Typography variant="caption" color="text.secondary">
+                        SLA:{' '}
+                        <Box component="span" sx={{ fontWeight: 700, color: 'text.primary', fontFamily: 'monospace' }}>
+                          {b.slaHours ? `${b.slaHours}h` : 'N/A'}
+                        </Box>
+                      </Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
+                      <Users size={13} />
+                      <Typography variant="caption" color="text.secondary" noWrap>
+                        Owner:{' '}
+                        <Box component="span" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                          {b.ownerGroup || 'Unassigned'}
+                        </Box>
+                      </Typography>
+                    </Box>
+                  </Box>
                 </Box>
+              </Card>
+            );
+          })}
+        </Box>
+      )}
 
-                {/* Outcomes chips */}
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 2, alignItems: 'center' }}>
-                  <Typography sx={{ fontSize: '10px', color: 'text.secondary', mr: 0.5 }}>Outcomes:</Typography>
-                  {(b.possibleOutcomes && b.possibleOutcomes.length > 0 ? b.possibleOutcomes : [{ name: 'Accept' }, { name: 'Reject' }]).map((o) => {
-                    const n = o.name.toLowerCase();
-                    let color = 'default';
-                    if (n.includes('accept') || n.includes('approve') || n.includes('success'))
-                      color = 'success';
-                    else if (n.includes('reject') || n.includes('deny') || n.includes('fail'))
-                      color = 'error';
-                    else if (n.includes('park') || n.includes('hold') || n.includes('defer'))
-                      color = 'warning';
-                    return (<Chip key={o.name} label={o.name} size="small" color={color} variant="outlined" sx={{ height: 16, fontSize: '7.5px', fontWeight: 700, px: 0.5 }} />);
-                  })}
-                </Box>
-
-                <Divider sx={{ my: 1.5, borderColor: 'rgba(255,255,255,0.06)' }} />
-
-                <Grid container spacing={1}>
-                  <Grid size={{ xs: 6 }} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <TimerIcon sx={{ color: 'text.secondary', fontSize: 16 }} />
-                    <Typography variant="caption" color="text.secondary">
-                      SLA: <b>{b.slaHours ? `${b.slaHours}h` : 'N/A'}</b>
-                    </Typography>
-                  </Grid>
-                  <Grid size={{ xs: 6 }} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <GroupIcon sx={{ color: 'text.secondary', fontSize: 16 }} />
-                    <Typography variant="caption" color="text.secondary" noWrap>
-                      Owner: <b>{b.ownerGroup || 'None'}</b>
-                    </Typography>
-                  </Grid>
-                </Grid>
-              </CardContent>
-
-              <CardActions sx={{ justifyContent: 'flex-end', px: 2, pb: 2, pt: 0 }}>
-                <IconButton size="small" onClick={() => handleEdit(b)} sx={{ color: 'text.secondary', '&:hover': { color: '#a855f7' } }}>
-                  <EditIcon sx={{ fontSize: 18 }} />
-                </IconButton>
-                <IconButton size="small" color="error" onClick={(e) => handleDelete(b.id, e)}>
-                  <DeleteIcon sx={{ fontSize: 18 }} />
-                </IconButton>
-              </CardActions>
-            </Card>
-          </Grid>);
-        })}
-      </Grid>)}
-
-      <BucketFormDrawer open={drawerOpen} bucket={selectedBucket} onClose={() => setDrawerOpen(false)} onRefresh={fetchBuckets} onShowNotification={onShowNotification} />
-    </Container>
-  </Box>);
+      <BucketFormDrawer
+        open={drawerOpen}
+        bucket={selectedBucket}
+        onClose={() => setDrawerOpen(false)}
+        onRefresh={fetchBuckets}
+        onShowNotification={onShowNotification}
+      />
+    </Box>
+  );
 };

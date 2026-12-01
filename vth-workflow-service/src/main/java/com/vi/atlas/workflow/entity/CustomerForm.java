@@ -1,5 +1,6 @@
 package com.vi.atlas.workflow.entity;
 
+import com.vi.atlas.workflow.entity.converter.YNBooleanConverter;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
@@ -16,6 +17,17 @@ public class CustomerForm {
 
     @Column(name = "circle_id")
     private Integer circleId;
+
+    @Column(name = "group_id", length = 100)
+    private String groupId;
+
+    @Convert(converter = YNBooleanConverter.class)
+    @Column(name = "is_group", length = 1)
+    private Boolean isGroup;
+
+    @Convert(converter = YNBooleanConverter.class)
+    @Column(name = "is_primary_number", length = 1)
+    private Boolean isPrimaryNumber;
 
     @Column(name = "updated_date")
     private LocalDateTime updatedAt;
@@ -72,6 +84,30 @@ public class CustomerForm {
 
     public void setCircleId(Integer circleId) {
         this.circleId = circleId;
+    }
+
+    public String getGroupId() {
+        return groupId;
+    }
+
+    public void setGroupId(String groupId) {
+        this.groupId = groupId;
+    }
+
+    public Boolean getIsGroup() {
+        return isGroup;
+    }
+
+    public void setIsGroup(Boolean isGroup) {
+        this.isGroup = isGroup;
+    }
+
+    public Boolean getIsPrimaryNumber() {
+        return isPrimaryNumber;
+    }
+
+    public void setIsPrimaryNumber(Boolean isPrimaryNumber) {
+        this.isPrimaryNumber = isPrimaryNumber;
     }
 
     /**

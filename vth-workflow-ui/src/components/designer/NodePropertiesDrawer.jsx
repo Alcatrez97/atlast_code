@@ -887,6 +887,7 @@ export const NodePropertiesDrawer = ({ open, node, isReadOnly, traceStep, onClos
                         { type: 'FINALIZE_CAF_SUBMISSION', name: 'Finalize CAF Golden Record', cat: 'Lifecycle' },
                         { type: 'CREATE_BUCKET', name: 'Create Work Bucket', cat: 'Lifecycle' },
                         { type: 'UPDATE_FORM_STATUS', name: 'Update Form Status', cat: 'Lifecycle' },
+                        { type: 'DELETE_RED_FAMILY', name: 'Delete Red Family', cat: 'Lifecycle' },
                         { type: 'START_CHILD_WORKFLOW', name: 'Start Child Workflow', cat: 'Workflow' },
                         { type: 'EMIT_EVENT', name: 'Emit Domain Event', cat: 'Event' },
                         { type: 'MQ', name: 'Publish to Kafka / MQ', cat: 'Messaging' },

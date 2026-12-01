@@ -10,6 +10,7 @@ import ToggleOnIcon from '@mui/icons-material/ToggleOn';
 import ToggleOffIcon from '@mui/icons-material/ToggleOff';
 import { useWorkflowStore } from '../store/workflowStore.js';
 import { RuleForm } from './RuleForm';
+import { PageHeader, SearchToolbar } from './ui';
 export const RuleRegistryPage = ({ onShowNotification }) => {
   const { goBack, setView, showConfirm } = useWorkflowStore();
   const [rules, setRules] = useState([]);
@@ -71,55 +72,31 @@ export const RuleRegistryPage = ({ onShowNotification }) => {
     (r.description && r.description.toLowerCase().includes(search.toLowerCase())) ||
     r.expression.toLowerCase().includes(search.toLowerCase()));
   const accentColor = '#8b5cf6'; // Indigo/violet accent
-  return (<Box sx={{ bgcolor: 'background.default', minHeight: '92vh', py: 4, color: 'text.primary', transition: 'background-color 0.25s ease-in-out' }}>
-    <Container maxWidth={false} sx={{ px: { xs: 2, sm: 3, md: 4 } }}>
-      {/* Title bar */}
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', mb: 4, gap: 2 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <IconButton onClick={() => goBack()} sx={{ color: '#2F3043', border: '1px solid #2f304344' }}>
-            <ArrowBackIcon />
-          </IconButton>
-          <Box>
-            <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: '-0.5px' }}>
-              Expression Rule Registry
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Configure reusable, pre-validated SpEL rules for routing decision logic.
-            </Typography>
-          </Box>
-        </Box>
-        <Box sx={{ display: 'flex', gap: 2 }}>
-          <Button variant="outlined" onClick={() => setView('ruleHelp')} sx={{
-            borderColor: '#686b9744',
-            color: '#2F3043',
-            fontWeight: 700,
-            '&:hover': {
-              borderColor: '#686b9744',
-              bgcolor: 'rgba(104, 107, 151, 0.12)',
-            }
-          }}>
-            SpEL Reference Guide
-          </Button>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={handleCreateNew} sx={{
-            background: 'linear-gradient(135deg, #686b97ff 0%, #2F3043 100%)',
-            boxShadow: '0 1px 1px #686b97ff',
-            fontWeight: 700,
-            '&:hover': { background: 'linear-gradient(135deg,  #686b97ff 100%)' }
-          }}>
-            Register Rule
-          </Button>
-        </Box>
-      </Box>
+  return (<Box sx={{ bgcolor: 'background.default', minHeight: '92vh', py: 3, color: 'text.primary' }}>
+    <Container maxWidth={false} sx={{ px: { xs: 2.5, md: 3.5 } }}>
+      <PageHeader
+        title="Expression Rule Registry"
+        subtitle="Configure reusable, pre-validated SpEL rules for routing decision logic."
+        badge={`${rules.length} rules`}
+        onBack={() => goBack()}
+        actions={
+          <>
+            <Button variant="outlined" onClick={() => setView('ruleHelp')}>
+              SpEL Reference Guide
+            </Button>
+            <Button variant="contained" startIcon={<AddIcon />} onClick={handleCreateNew}>
+              Register Rule
+            </Button>
+          </>
+        }
+      />
 
       {viewMode !== 'list' ? (<RuleForm rule={selectedRule} onClose={() => setViewMode('list')} onRefresh={fetchRules} onShowNotification={onShowNotification} />) : (<>
-        {/* Search bar */}
-        <Paper sx={{
-          p: '4px 12px', display: 'flex', alignItems: 'center', mb: 4,
-          bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: 2
-        }}>
-          <SearchIcon sx={{ color: 'text.secondary', mr: 1 }} />
-          <InputBase placeholder="Search rules by Key, Name, Description, or Expression..." value={search} onChange={(e) => setSearch(e.target.value)} sx={{ ml: 1, flex: 1, color: 'text.primary', fontSize: '14px' }} />
-        </Paper>
+        <SearchToolbar
+          value={search}
+          onChange={setSearch}
+          placeholder="Search rules by Key, Name, Description, or Expression..."
+        />
 
         {/* Loading / Content */}
         {loading && rules.length === 0 ? (<Box sx={{ display: 'flex', justifyContent: 'center', py: 12 }}>

@@ -134,19 +134,19 @@ export const BucketWorkloadPage = ({ onShowNotification }) => {
     const totalPending = workloads.reduce((sum, w) => sum + w.pending, 0);
     const totalSlaBreached = workloads.reduce((sum, w) => sum + w.slaBreached, 0);
     const totalResolved = workloads.reduce((sum, w) => sum + w.resolved, 0);
-    return (<Box className="atlas-workload-root" sx={{ bgcolor: 'background.default', minHeight: '92vh', py: 4, color: 'text.primary', transition: 'background-color 0.25s ease-in-out' }}>
-      <Container className="atlas-workload-container" maxWidth={false} sx={{ px: { xs: 2, sm: 3, md: 4 } }}>
+    return (<Box className="atlas-workload-root" sx={{ bgcolor: 'background.default', minHeight: '92vh', py: 3, color: 'text.primary' }}>
+      <Container className="atlas-workload-container" maxWidth={false} sx={{ px: { xs: 2.5, md: 3.5 } }}>
         {/* Header */}
-        <Box className="atlas-workload-header" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 4 }}>
-          <Box className="atlas-workload-header-left" sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <IconButton className="atlas-workload-back-btn" onClick={() => goBack()} sx={{ color: '#2F3043', border: '1px solid #2f304344' }}>
-              <ArrowLeft size={18}/>
+        <Box className="atlas-workload-header" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
+          <Box className="atlas-workload-header-left" sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <IconButton className="atlas-workload-back-btn" onClick={() => goBack()} size="small" sx={{ color: 'text.primary', border: '1px solid', borderColor: 'divider' }}>
+              <ArrowLeft size={17}/>
             </IconButton>
             <Box className="atlas-workload-header-text">
-              <Typography className="atlas-workload-title" variant="h5" sx={{ fontWeight: 500, color: 'text.primary' }}>
+              <Typography className="atlas-workload-title" variant="h5" sx={{ fontWeight: 700, color: 'text.primary' }}>
                 Bucket Workload
               </Typography>
-              <Typography className="atlas-workload-subtitle" variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+              <Typography className="atlas-workload-subtitle" variant="body2" sx={{ color: 'text.secondary', mt: 0.25 }}>
                 Live operational view — display active workload states and execution logs
               </Typography>
             </Box>

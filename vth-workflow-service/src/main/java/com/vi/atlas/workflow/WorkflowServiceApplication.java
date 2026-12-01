@@ -9,8 +9,14 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.retry.annotation.EnableRetry;
 
 @SpringBootApplication
-@EnableJpaRepositories(basePackages = "com.vi.atlas.workflow.repository")
-@EntityScan(basePackages = "com.vi.atlas.workflow.entity")
+@EnableJpaRepositories(basePackages = {
+    "com.vi.atlas.workflow.repository",
+    "com.vi.atlas.workflow.journeyviewer.config.repository"
+})
+@EntityScan(basePackages = {
+    "com.vi.atlas.workflow.entity",
+    "com.vi.atlas.workflow.journeyviewer.config.entity"
+})
 @EnableScheduling
 @EnableRetry
 public class WorkflowServiceApplication {

@@ -1,113 +1,177 @@
 import React from 'react';
-import { AppBar, Toolbar, Typography, Box, Select, MenuItem, FormControl, Chip, Button, IconButton, InputBase, Checkbox, ListItemText } from '@mui/material';
-import { Menu, Search, Bell, User, Layers } from 'lucide-react';
+import {
+  AppBar, Toolbar, Typography, Box, Select, MenuItem, FormControl,
+  Chip, Button, IconButton, InputBase, Checkbox, ListItemText, Tooltip
+} from '@mui/material';
+import { Menu, Search, Bell, User, Sun, Moon } from 'lucide-react';
 import { useWorkflowStore } from '../store/workflowStore.js';
 import { ViLogo } from './ViLogo.jsx';
-
 import { CIRCLE_OPTIONS } from '../constants/circleConstants.js';
+import { tokens } from '../theme.js';
 
 export const Navbar = () => {
-  const { activeRole, setActiveRole, currentView, setView, toggleSidebar, selectedCircleIds, setSelectedCircleIds } = useWorkflowStore();
+  const {
+    activeRole, setActiveRole,
+    currentView, setView,
+    toggleSidebar,
+    selectedCircleIds, setSelectedCircleIds,
+    themeMode, setThemeMode
+  } = useWorkflowStore();
+
+  const isDark = themeMode === 'dark';
 
   const handleCircleChange = (event) => {
     const { target: { value } } = event;
-    const newValues = typeof value === 'string' ? value.split(',') : value;
-    setSelectedCircleIds(newValues);
+    setSelectedCircleIds(typeof value === 'string' ? value.split(',') : value);
   };
-  return (<AppBar position="sticky" className="atlas-navbar" sx={{
-    bgcolor: '#FFFFFF',
-    color: '#2F3043',
-    borderBottom: '1px solid #EAEAEC',
-    boxShadow: 'none',
-    height: 64, // Increased height for top navigation
-  }}>
-    <Toolbar className="atlas-navbar-toolbar" sx={{ minHeight: '64px !important', height: 64, px: '24px !important', display: 'flex', justifyContent: 'space-between' }}>
 
-      {/* Left Side: Brand & Menu Toggle */}
-      <Box className="atlas-navbar-left" sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        <IconButton className="atlas-navbar-menu-toggle" edge="start" aria-label="menu" onClick={toggleSidebar} size="small" sx={{ color: '#595969', '&:hover': { bgcolor: '#F4F4F4' } }}>
-          <Menu size={20} />
-        </IconButton>
+  const navItems = [
+    { label: 'Dashboard', view: 'dashboard' },
+    { label: 'Workflows', view: 'manageWorkflows' },
+    { label: 'Journey Explorer', view: 'journeyExplorer' },
+    { label: 'Journey Studio', view: 'journeyStudio' },
+  ];
 
-        <Box className="atlas-navbar-brand" sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <ViLogo size={34} className="atlas-navbar-logo-icon" />
+  return (
+    <AppBar
+      position="sticky"
+      elevation={0}
+      className="atlas-navbar"
+      sx={{
+        bgcolor: 'background.paper',
+        color: 'text.primary',
+        borderBottom: '1px solid',
+        borderColor: 'divider',
+        height: tokens.layout.headerHeight,
+        zIndex: (t) => t.zIndex.drawer + 1,
+      }}
+    >
+      <Toolbar
+        className="atlas-navbar-toolbar"
+        sx={{
+          minHeight: `${tokens.layout.headerHeight}px !important`,
+          height: tokens.layout.headerHeight,
+          px: '16px !important',
+          display: 'flex',
+          justifyContent: 'space-between',
+          gap: 3,
+        }}
+      >
+        {/* Left: Menu + Unchanged ViLogo + Brand + Primary Nav */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, minWidth: 0 }}>
+          <IconButton
+            className="atlas-navbar-menu-toggle"
+            edge="start"
+            aria-label="Toggle navigation"
+            onClick={toggleSidebar}
+            size="small"
+            sx={{ color: 'text.secondary', borderRadius: '6px' }}
+          >
+            <Menu size={18} />
+          </IconButton>
 
-          <Box className="atlas-navbar-title-group" sx={{ display: 'flex', flexDirection: 'column' }}>
-            <Typography className="atlas-navbar-title" sx={{ fontWeight: 700, fontSize: '16px', color: '#2F3043', lineHeight: 1.2 }}>
-              Postpaid
-            </Typography>
-            <Typography className="atlas-navbar-subtitle" sx={{ fontWeight: 500, fontSize: '11px', color: '#82838E', lineHeight: 1.2 }}>
-              Workflow Engine
-            </Typography>
+          <Box
+            className="atlas-navbar-brand"
+            onClick={() => setView('dashboard')}
+            sx={{ display: 'flex', alignItems: 'center', gap: 2.5, cursor: 'pointer', flexShrink: 0 }}
+          >
+            {/* Existing Postpaid/Vi logo preserved completely unchanged */}
+            <ViLogo size={32} className="atlas-navbar-logo-icon" />
+
+            <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+              <Typography sx={{ fontWeight: 700, fontSize: '14px', color: 'text.primary', lineHeight: 1.15 }}>
+                Postpaid
+              </Typography>
+              <Typography sx={{ fontWeight: 500, fontSize: '11px', color: 'text.secondary', lineHeight: 1.15 }}>
+                Workflow Engine
+              </Typography>
+            </Box>
+
+            <Chip
+              label="PROD"
+              size="small"
+              sx={{
+                ml: 1,
+                bgcolor: tokens.colors.status.successBg,
+                color: tokens.colors.status.success,
+                border: '1px solid rgba(5, 150, 105, 0.25)',
+                fontWeight: 700,
+                fontSize: '10px',
+                height: 20,
+                borderRadius: '4px',
+              }}
+            />
           </Box>
 
-          {/* Environment Badge */}
-          <Chip className="atlas-navbar-env-badge" label="PRODUCTION" size="small" sx={{
-            ml: 2,
-            bgcolor: 'rgba(0, 160, 90, 0.1)',
-            color: '#00A05A',
-            fontWeight: 700,
-            fontSize: '10px',
-            height: 20,
-            borderRadius: '4px'
-          }} />
-        </Box>
-      </Box>
-
-      {/* Center/Right Side Main Navigation & Utilities */}
-      <Box className="atlas-navbar-right" sx={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-
-        <Box className="atlas-navbar-links" sx={{ display: 'flex', gap: 1 }}>
-          <Button className={`atlas-navbar-link-btn ${currentView === 'dashboard' ? 'active' : ''}`} onClick={() => setView('dashboard')} sx={{
-            color: currentView === 'dashboard' ? '#EE2737' : '#595969',
-            fontWeight: 600,
-            fontSize: '13px',
-            height: 64,
-            borderRadius: 0,
-            px: 2,
-            borderBottom: currentView === 'dashboard' ? '3px solid #EE2737' : '3px solid transparent',
-            '&:hover': { bgcolor: 'transparent', color: '#EE2737' }
-          }}>
-            Dashboard
-          </Button>
-          <Button className={`atlas-navbar-link-btn ${currentView === 'manageWorkflows' ? 'active' : ''}`} onClick={() => setView('manageWorkflows')} sx={{
-            color: currentView === 'manageWorkflows' ? '#EE2737' : '#595969',
-            fontWeight: 600,
-            fontSize: '13px',
-            height: 64,
-            borderRadius: 0,
-            px: 2,
-            borderBottom: currentView === 'manageWorkflows' ? '3px solid #EE2737' : '3px solid transparent',
-            '&:hover': { bgcolor: 'transparent', color: '#EE2737' }
-          }}>
-            Manage Workflows
-          </Button>
+          <Box
+            sx={{
+              display: { xs: 'none', lg: 'flex' },
+              alignItems: 'center',
+              ml: 4,
+              pl: 4,
+              borderLeft: '1px solid',
+              borderColor: 'divider',
+              gap: 1,
+            }}
+          >
+            {navItems.map((item) => {
+              const active = currentView === item.view;
+              return (
+                <Button
+                  key={item.view}
+                  onClick={() => setView(item.view)}
+                  sx={{
+                    height: tokens.layout.headerHeight,
+                    px: 3,
+                    borderRadius: 0,
+                    fontSize: '13px',
+                    fontWeight: active ? 600 : 500,
+                    color: active ? 'primary.main' : 'text.secondary',
+                    borderBottom: active ? '2px solid' : '2px solid transparent',
+                    borderColor: active ? 'primary.main' : 'transparent',
+                    '&:hover': { bgcolor: 'action.hover', color: 'text.primary' },
+                  }}
+                >
+                  {item.label}
+                </Button>
+              );
+            })}
+          </Box>
         </Box>
 
-        {/* Search Box */}
-        <Box className="atlas-navbar-search-container" sx={{
-          display: 'flex',
-          alignItems: 'center',
-          bgcolor: '#F4F4F4',
-          borderRadius: '6px',
-          px: 1.5,
-          py: 0.5,
-          width: 200,
-          border: '1px solid transparent',
-          '&:hover, &:focus-within': {
-            borderColor: '#ACACB4',
-            bgcolor: '#FFFFFF'
-          }
-        }}>
-          <Search size={16} color="#82838E" />
-          <InputBase className="atlas-navbar-search-input" placeholder="Search..." sx={{ ml: 1, flex: 1, fontSize: '13px', color: '#2F3043' }} />
-        </Box>
+        {/* Right: Search, Circle Selector, Role Selector, Theme Toggle, Utilities */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <Box
+            sx={{
+              display: { xs: 'none', md: 'flex' },
+              alignItems: 'center',
+              bgcolor: isDark ? 'rgba(255,255,255,0.04)' : '#F1F5F9',
+              border: '1px solid',
+              borderColor: 'divider',
+              borderRadius: '6px',
+              px: 2.5,
+              height: 32,
+              width: 200,
+              '&:focus-within': {
+                borderColor: 'primary.main',
+                bgcolor: 'background.paper',
+              },
+            }}
+          >
+            <Search size={14} style={{ opacity: 0.6 }} />
+            <InputBase
+              placeholder="Quick search..."
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && e.target.value.trim()) {
+                  setView('journeyExplorer');
+                }
+              }}
+              sx={{ ml: 2, flex: 1, fontSize: '12px', color: 'text.primary' }}
+            />
+          </Box>
 
-        {/* Global Circle ID Selector */}
-        <Box className="atlas-navbar-circle-container" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <FormControl size="small" variant="outlined" sx={{ minWidth: 160 }}>
+          <FormControl size="small" sx={{ minWidth: 136 }}>
             <Select
-              className="atlas-navbar-circle-select"
               id="circle-select"
               multiple
               value={selectedCircleIds}
@@ -115,107 +179,69 @@ export const Navbar = () => {
               displayEmpty
               renderValue={(selected) => {
                 if (!selected || selected.length === 0) {
-                  return <Typography sx={{ fontSize: '13px', fontWeight: 600, color: '#2F3043' }}>All Circles</Typography>;
+                  return <Typography sx={{ fontSize: '12px', fontWeight: 600 }}>All Circles</Typography>;
                 }
                 return (
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                    {selected.map((val) => {
-                      const opt = CIRCLE_OPTIONS.find(c => c.id === Number(val));
+                    {selected.slice(0, 2).map((val) => {
+                      const opt = CIRCLE_OPTIONS.find((c) => c.id === Number(val));
                       return (
-                        <Chip key={val} label={opt ? opt.badge : val} size="small" sx={{ height: 20, fontSize: '10px', fontWeight: 700, bgcolor: opt?.color || '#2F3043', color: '#fff' }} />
+                        <Chip
+                          key={val}
+                          label={opt ? opt.badge : val}
+                          size="small"
+                          sx={{ height: 18, fontSize: '10px', fontWeight: 700, bgcolor: opt?.color || '#334155', color: '#fff' }}
+                        />
                       );
                     })}
+                    {selected.length > 2 && <Chip label={`+${selected.length - 2}`} size="small" sx={{ height: 18, fontSize: '10px' }} />}
                   </Box>
                 );
               }}
-              sx={{
-                height: 32,
-                fontSize: '13px',
-                fontWeight: 600,
-                color: '#2F3043',
-                bgcolor: '#F4F4F6',
-                borderRadius: '6px',
-                '.MuiOutlinedInput-notchedOutline': {
-                  borderColor: 'rgba(47, 48, 67, 0.2)',
-                },
-                '&:hover .MuiOutlinedInput-notchedOutline': {
-                  borderColor: '#2F3043',
-                },
-                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                  borderColor: '#EE2737',
-                },
-              }}
+              sx={{ height: 32, fontSize: '12px' }}
             >
               {CIRCLE_OPTIONS.map((opt) => (
-                <MenuItem key={opt.id} value={opt.id} sx={{ fontSize: '13px', py: 0.5 }}>
-                  <Checkbox checked={selectedCircleIds.indexOf(opt.id) > -1} size="small" />
-                  <Chip size="small" label={opt.badge} sx={{ bgcolor: opt.color, color: '#fff', fontSize: '9px', fontWeight: 700, height: 18, mr: 1, borderRadius: '3px' }} />
-                  <ListItemText primary={opt.label} primaryTypographyProps={{ fontSize: '13px', fontWeight: 500 }} />
+                <MenuItem key={opt.id} value={opt.id} sx={{ fontSize: '12px', py: 1 }}>
+                  <Checkbox checked={selectedCircleIds.indexOf(opt.id) > -1} size="small" sx={{ p: 0.5, mr: 1 }} />
+                  <Chip size="small" label={opt.badge} sx={{ bgcolor: opt.color, color: '#fff', fontSize: '9px', fontWeight: 700, height: 18, mr: 1.5 }} />
+                  <ListItemText primary={opt.label} primaryTypographyProps={{ fontSize: '12px', fontWeight: 500 }} />
                 </MenuItem>
               ))}
             </Select>
           </FormControl>
-        </Box>
 
-        {/* Governance Role Selector */}
-        <Box className="atlas-navbar-role-container" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <FormControl size="small" variant="outlined" sx={{ minWidth: 120 }}>
-            <Select className="atlas-navbar-role-select" id="role-select" value={activeRole} onChange={(e) => setActiveRole(e.target.value)} sx={{
-              height: 32,
-              fontSize: '13px',
-              fontWeight: 500,
-              color: '#2F3043',
-              bgcolor: '#FFFFFF',
-              borderRadius: '6px',
-              '.MuiOutlinedInput-notchedOutline': {
-                borderColor: '#EAEAEC',
-              },
-              '&:hover .MuiOutlinedInput-notchedOutline': {
-                borderColor: '#ACACB4',
-              },
-              '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                borderColor: '#EE2737', // Crimson focus
-              },
-            }}>
-              <MenuItem value="Admin" sx={{ fontSize: '13px', py: 1 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Chip size="small" label="AD" sx={{ bgcolor: '#EE2737', color: '#fff', fontSize: '10px', fontWeight: 600, height: 20, borderRadius: '4px' }} />
-                  Admin (Full Access)
-                </Box>
-              </MenuItem>
-              <MenuItem value="Author" sx={{ fontSize: '13px', py: 1 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Chip size="small" label="AU" sx={{ bgcolor: '#0CADEF', color: '#fff', fontSize: '10px', fontWeight: 600, height: 20, borderRadius: '4px' }} />
-                  Author
-                </Box>
-              </MenuItem>
-              <MenuItem value="Reviewer" sx={{ fontSize: '13px', py: 1 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Chip size="small" label="RV" sx={{ bgcolor: '#FFC600', color: '#111622', fontSize: '10px', fontWeight: 600, height: 20, borderRadius: '4px' }} />
-                  Reviewer
-                </Box>
-              </MenuItem>
-              <MenuItem value="Publisher" sx={{ fontSize: '13px', py: 1 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Chip size="small" label="PB" sx={{ bgcolor: '#2F3043', color: '#fff', fontSize: '10px', fontWeight: 600, height: 20, borderRadius: '4px' }} />
-                  Publisher
-                </Box>
-              </MenuItem>
+          <FormControl size="small" sx={{ minWidth: 118 }}>
+            <Select
+              id="role-select"
+              value={activeRole}
+              onChange={(e) => setActiveRole(e.target.value)}
+              sx={{ height: 32, fontSize: '12px', fontWeight: 600 }}
+            >
+              <MenuItem value="Admin" sx={{ fontSize: '12px' }}>Admin</MenuItem>
+              <MenuItem value="Author" sx={{ fontSize: '12px' }}>Author</MenuItem>
+              <MenuItem value="Reviewer" sx={{ fontSize: '12px' }}>Reviewer</MenuItem>
+              <MenuItem value="Publisher" sx={{ fontSize: '12px' }}>Publisher</MenuItem>
             </Select>
           </FormControl>
-        </Box>
 
-        {/* Utilities */}
-        <Box className="atlas-navbar-utilities" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <IconButton className="atlas-navbar-utility-btn" size="small" sx={{ color: '#595969', '&:hover': { bgcolor: '#F4F4F4', color: '#2F3043' } }}>
-            <Bell size={18} />
+          <Tooltip title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}>
+            <IconButton
+              size="small"
+              onClick={() => setThemeMode(isDark ? 'brand-light' : 'dark')}
+              sx={{ color: 'text.secondary', border: '1px solid', borderColor: 'divider', borderRadius: '6px', width: 32, height: 32 }}
+            >
+              {isDark ? <Sun size={15} /> : <Moon size={15} />}
+            </IconButton>
+          </Tooltip>
+
+          <IconButton size="small" sx={{ color: 'text.secondary', borderRadius: '6px', width: 32, height: 32 }}>
+            <Bell size={16} />
           </IconButton>
-          <IconButton className="atlas-navbar-utility-btn" size="small" sx={{ color: '#595969', '&:hover': { bgcolor: '#F4F4F4', color: '#2F3043' } }}>
-            <User size={18} />
+          <IconButton size="small" sx={{ color: 'text.secondary', borderRadius: '6px', width: 32, height: 32 }}>
+            <User size={16} />
           </IconButton>
         </Box>
-
-      </Box>
-    </Toolbar>
-  </AppBar>);
+      </Toolbar>
+    </AppBar>
+  );
 };

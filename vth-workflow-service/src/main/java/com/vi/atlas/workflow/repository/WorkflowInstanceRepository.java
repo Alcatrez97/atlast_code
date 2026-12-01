@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,6 +22,7 @@ public interface WorkflowInstanceRepository extends JpaRepository<WorkflowInstan
     Optional<WorkflowInstance> findFirstByBusinessKeyOrderByCreatedAtDesc(String businessKey);
     Optional<WorkflowInstance> findFirstByBusinessKeyAndStatusOrderByCreatedAtDesc(String businessKey, WorkflowInstanceStatus status);
     Optional<WorkflowInstance> findFirstByWorkflowKeyAndBusinessKeyOrderByCreatedAtDesc(String workflowKey, String businessKey);
+    List<WorkflowInstance> findByBusinessKeyAndStatusIn(String businessKey, Collection<WorkflowInstanceStatus> statuses);
 
     @Query("SELECT wi FROM WorkflowInstance wi WHERE " +
            "(:workflowKey IS NULL OR :workflowKey = '' OR wi.workflowKey = :workflowKey) AND " +

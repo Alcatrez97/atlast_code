@@ -14,6 +14,7 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import { useWorkflowStore } from '../store/workflowStore.js';
 import { Checkbox, ListItemText } from '@mui/material';
 import { ResumeInstructionsDialog } from './ResumeInstructionsDialog.jsx';
+import { PageHeader } from './ui';
 
 import { CIRCLE_OPTIONS } from '../constants/circleConstants.js';
 
@@ -192,27 +193,18 @@ export const WorkflowInstancesPage = ({ onShowNotification }) => {
       '& .MuiChip-icon': { color: 'inherit', mr: -0.2 }
     }} />);
   };
-  return (<Box className="atlas-instances-root" sx={{ bgcolor: 'background.default', minHeight: '92vh', py: 4, color: 'text.primary', transition: 'background-color 0.25s ease-in-out, color 0.25s ease-in-out' }}>
-    <Container className="atlas-instances-container" maxWidth={false} sx={{ px: { xs: 2, sm: 3, md: 4 } }}>
-      {/* Title bar */}
-      <Box className="atlas-instances-title-bar" sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', mb: 4, gap: 2 }}>
-        <Box className="atlas-instances-title-group" sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <IconButton className="atlas-instances-back-btn" onClick={() => goBack()} sx={{ color: '#2F3043', border: '1px solid #2f304344' }}>
-            <ArrowBackIcon />
+  return (<Box className="atlas-instances-root" sx={{ bgcolor: 'background.default', minHeight: '92vh', py: 3, color: 'text.primary' }}>
+    <Container className="atlas-instances-container" maxWidth={false} sx={{ px: { xs: 2.5, md: 3.5 } }}>
+      <PageHeader
+        title="Workflow Instances"
+        subtitle="Monitor stateful transaction loops, inspect lazy variables context, and resume waiting processes."
+        onBack={() => goBack()}
+        actions={
+          <IconButton className="atlas-instances-refresh-btn" onClick={() => fetchInstancesAndExecutions()} size="small" sx={{ border: '1px solid', borderColor: 'divider' }}>
+            <RefreshIcon fontSize="small" />
           </IconButton>
-          <Box className="atlas-instances-title-text">
-            <Typography className="atlas-instances-title" variant="h4" sx={{ fontWeight: 800, letterSpacing: '-0.5px' }}>
-              Workflow Instances
-            </Typography>
-            <Typography className="atlas-instances-subtitle" variant="body2" color="text.secondary">
-              Monitor stateful transaction loops, inspect lazy variables context, and resume waiting processes.
-            </Typography>
-          </Box>
-        </Box>
-        <IconButton className="atlas-instances-refresh-btn" onClick={() => fetchInstancesAndExecutions()} sx={{ color: accentColor, border: `1px solid rgba(99,102,241,0.2)` }}>
-          <RefreshIcon />
-        </IconButton>
-      </Box>
+        }
+      />
 
       {/* Filter Panel */}
       <Paper className="atlas-instances-filter-paper" sx={{

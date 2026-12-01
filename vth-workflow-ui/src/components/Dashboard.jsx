@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Typography, Grid, Card, CardContent, Paper, Button } from '@mui/material';
-import { FileText, CheckCircle, Clock, Edit3, Sliders } from 'lucide-react';
+import { FileText, CheckCircle, Clock, Edit3, Sliders, AlertTriangle } from 'lucide-react';
+import { PageHeader } from './ui';
 import { useWorkflowStore } from '../store/workflowStore.js';
 export const Dashboard = () => {
     const { workflows, setView } = useWorkflowStore();
@@ -40,18 +41,11 @@ export const Dashboard = () => {
             });
         }
     });
-    return (<Box className="atlas-dashboard-root" sx={{ p: 4, display: 'flex', flexDirection: 'column', gap: 4, minHeight: '92vh', transition: 'background-color 0.25s ease-in-out' }}>
-      {/* Page Header */}
-      <Box className="atlas-dashboard-header" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Box className="atlas-dashboard-header-text">
-          <Typography className="atlas-dashboard-title" sx={{ fontWeight: 500, color: 'text.primary', fontSize: '1.25rem', mb: 0.5 }}>
-            System Dashboard
-          </Typography>
-          <Typography className="atlas-dashboard-subtitle" variant="body1" color="text.secondary">
-            Operational overview of pipeline definition health, registries, and workload queues.
-          </Typography>
-        </Box>
-      </Box>
+    return (<Box className="atlas-dashboard-root" sx={{ width: '100%', px: { xs: 2.5, md: 3.5 }, py: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <PageHeader
+        title="System Dashboard"
+        subtitle="Operational overview of pipeline definition health, registries, and workload queues."
+      />
 
       {/* Metrics Row */}
       <Grid className="atlas-dashboard-metrics-grid" container spacing={3}>
@@ -210,20 +204,20 @@ export const Dashboard = () => {
 
       {/* Bucket Workload Summary Widget */}
       {(workloadSummary.totalPending > 0 || workloadSummary.slaBreached > 0) && (<Box sx={{
-                p: 2.5,
-                borderRadius: 2,
-                background: workloadSummary.slaBreached > 0
-                    ? 'linear-gradient(135deg, rgba(248,113,113,0.08), rgba(239,68,68,0.04))'
-                    : 'linear-gradient(135deg, rgba(251,191,36,0.08), rgba(245,158,11,0.04))',
+                p: 2,
+                borderRadius: 1.5,
+                bgcolor: workloadSummary.slaBreached > 0 ? 'rgba(239,68,68,0.06)' : 'rgba(245,158,11,0.06)',
                 border: workloadSummary.slaBreached > 0
-                    ? '1px solid rgba(248,113,113,0.3)'
-                    : '1px solid rgba(251,191,36,0.25)',
+                    ? '1px solid rgba(239,68,68,0.28)'
+                    : '1px solid rgba(245,158,11,0.28)',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2
             }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Box sx={{ fontSize: '1.5rem' }}>{workloadSummary.slaBreached > 0 ? '🚨' : '⏳'}</Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Box sx={{ color: workloadSummary.slaBreached > 0 ? 'error.main' : 'warning.main', display: 'flex' }}>
+              {workloadSummary.slaBreached > 0 ? <AlertTriangle size={20} /> : <Clock size={20} />}
+            </Box>
             <Box>
-              <Typography sx={{ color: workloadSummary.slaBreached > 0 ? '#f87171' : '#fbbf24', fontWeight: 700, fontSize: '0.9rem' }}>
+              <Typography sx={{ color: workloadSummary.slaBreached > 0 ? 'error.main' : 'warning.main', fontWeight: 700, fontSize: '0.875rem' }}>
                 {workloadSummary.slaBreached > 0
                 ? `${workloadSummary.slaBreached} SLA breach${workloadSummary.slaBreached > 1 ? 'es' : ''} detected`
                 : `${workloadSummary.totalPending} execution${workloadSummary.totalPending > 1 ? 's' : ''} pending bucket review`}
@@ -235,13 +229,8 @@ export const Dashboard = () => {
               </Typography>
             </Box>
           </Box>
-          <Button size="small" variant="outlined" onClick={() => setView('bucketWorkload')} sx={{
-                borderColor: workloadSummary.slaBreached > 0 ? 'rgba(248,113,113,0.5)' : 'rgba(251,191,36,0.5)',
-                color: workloadSummary.slaBreached > 0 ? '#f87171' : '#fbbf24',
-                whiteSpace: 'nowrap',
-                '&:hover': { background: workloadSummary.slaBreached > 0 ? 'rgba(248,113,113,0.08)' : 'rgba(251,191,36,0.08)' }
-            }}>
-            Open Workload →
+          <Button size="small" variant="outlined" color={workloadSummary.slaBreached > 0 ? 'error' : 'warning'} onClick={() => setView('bucketWorkload')} sx={{ whiteSpace: 'nowrap' }}>
+            Open Workload
           </Button>
         </Box>)}
     </Box>);

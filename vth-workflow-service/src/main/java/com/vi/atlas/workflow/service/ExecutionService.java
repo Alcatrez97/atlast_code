@@ -84,6 +84,9 @@ public class ExecutionService {
     @Autowired
     private com.vi.atlas.workflow.repository.RevertStatusRepository revertStatusRepository;
 
+    @Autowired
+    private com.vi.atlas.workflow.repository.EntityRevertRepository entityRevertRepository;
+
     private void triggerChildCompletionIfApplicable(WorkflowInstance childInstance) {
         try {
             List<com.vi.atlas.workflow.entity.EventSubscription> subs = new java.util.ArrayList<>();
@@ -828,6 +831,21 @@ public class ExecutionService {
                 rs.setResolutionNotes("Terminated due to workflow instance cancellation");
                 revertStatusRepository.save(rs);
                 log.info("Completed RevertStatus: {}", rs.getId());
+            }
+        }
+
+        // 4b. Close active master EntityRevert rows so ops queue pickers stop showing this instance
+        List<com.vi.atlas.workflow.entity.EntityRevert> entityReverts =
+                entityRevertRepository.findByWorkflowInstanceId(instanceId);
+        for (com.vi.atlas.workflow.entity.EntityRevert er : entityReverts) {
+            if (er.isActive()
+                    && !"COMPLETED".equalsIgnoreCase(er.getRevertStatus())
+                    && !"REVERTED".equalsIgnoreCase(er.getRevertStatus())) {
+                er.setRevertStatus("REVERTED");
+                er.setActive(false);
+                er.setRevertPersonId("SYSTEM");
+                entityRevertRepository.save(er);
+                log.info("Closed EntityRevert: {}", er.getId());
             }
         }
 

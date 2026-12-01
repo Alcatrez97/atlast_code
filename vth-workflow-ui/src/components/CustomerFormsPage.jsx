@@ -18,6 +18,7 @@ const getOutcomeColor = (name) => {
 };
 import { Checkbox, ListItemText } from '@mui/material';
 import { useWorkflowStore } from '../store/workflowStore.js';
+import { PageHeader } from './ui';
 
 import { CIRCLE_OPTIONS } from '../constants/circleConstants.js';
 
@@ -145,36 +146,17 @@ export const CustomerFormsPage = ({ onShowNotification }) => {
             }}/>);
     };
     const accentColor = '#ec4899'; // Premium pink/magenta for simulator page
-    return (<Box sx={{ bgcolor: 'background.default', minHeight: '92vh', py: 4, color: 'text.primary', transition: 'background-color 0.25s ease-in-out' }}>
-      <Container maxWidth={false} sx={{ px: { xs: 2, sm: 3, md: 4 } }}>
-        {/* Header */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4, gap: 2 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Box sx={{
-            background: 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)',
-            borderRadius: 2.5,
-            width: 44,
-            height: 44,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 0 20px rgba(236, 72, 153, 0.3)'
-        }}>
-              <DocumentScannerIcon sx={{ color: '#fff' }}/>
-            </Box>
-            <Box>
-              <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: '-0.5px' }}>
-                Customer Forms Simulator
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Mock an external business document repository. Updating statuses here signals the workflow engine poller/listeners.
-              </Typography>
-            </Box>
-          </Box>
-          <IconButton onClick={() => fetchForms()} sx={{ color: accentColor, border: `1px solid rgba(236,72,153,0.2)` }}>
-            <RefreshIcon />
-          </IconButton>
-        </Box>
+    return (<Box sx={{ bgcolor: 'background.default', minHeight: '92vh', py: 3, color: 'text.primary' }}>
+      <Container maxWidth={false} sx={{ px: { xs: 2.5, md: 3.5 } }}>
+        <PageHeader
+          title="Customer Forms Simulator"
+          subtitle="Mock an external business document repository. Updating statuses here signals the workflow engine poller/listeners."
+          actions={
+            <IconButton onClick={() => fetchForms()} size="small" sx={{ border: '1px solid', borderColor: 'divider' }}>
+              <RefreshIcon fontSize="small" />
+            </IconButton>
+          }
+        />
 
         <Alert severity="info" sx={{
             bgcolor: 'rgba(12,173,239,0.05)',

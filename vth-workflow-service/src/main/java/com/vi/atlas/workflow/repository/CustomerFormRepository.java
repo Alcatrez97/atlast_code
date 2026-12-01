@@ -8,8 +8,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository
 public interface CustomerFormRepository extends JpaRepository<CustomerForm, Long> {
+
+    List<CustomerForm> findByGroupId(String groupId);
 
     @Query("SELECT cf FROM CustomerForm cf WHERE " +
            "(:status IS NULL OR :status = '' OR LOWER(cf.formStatus) LIKE LOWER(CONCAT('%', :status, '%'))) AND " +

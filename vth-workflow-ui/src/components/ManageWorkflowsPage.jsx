@@ -5,6 +5,7 @@ import GlobeIcon from '@mui/icons-material/Public';
 import CircleIcon from '@mui/icons-material/TripOrigin';
 import { useWorkflowStore } from '../store/workflowStore.js';
 import { ExecutionHistory } from './ExecutionHistory';
+import { PageHeader, StatusBadge } from './ui';
 
 import { CIRCLE_OPTIONS } from '../constants/circleConstants.js';
 
@@ -119,73 +120,45 @@ export const ManageWorkflowsPage = ({ onOpenCreate, onOpenVersions, onDeleteWork
         );
     };
 
-    return (<Box sx={{ minHeight: '92vh', py: 4, transition: 'background-color 0.25s ease-in-out' }}>
-      <Container maxWidth={false} sx={{ px: { xs: 2, sm: 3, md: 4 } }}>
-        {/* Page Header */}
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', mb: 4, gap: 2 }}>
-          <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
-              <Typography variant="h5" sx={{ fontWeight: 600, color: 'text.primary' }}>
-                Workflow Definitions
-              </Typography>
-              <Chip
-                label={`${filteredWorkflows.length} Total`}
-                size="small"
-                color="primary"
-                variant="outlined"
-                sx={{ height: 22, fontSize: '11px', fontWeight: 700 }}
-              />
-            </Box>
-            <Typography variant="body2" color="text.secondary">
-              Manage, version, and govern enterprise decision structures across operational circles.
-            </Typography>
-          </Box>
-          <Box sx={{ display: 'flex', gap: 1.5 }}>
-            <Badge badgeContent={executions.length} color="success" max={99}>
-              <Button variant="outlined" startIcon={<PlayCircle size={18}/>} onClick={() => setHistoryOpen(true)} sx={{
-            borderColor: 'primary.main',
-            color: 'primary.main',
-            '&:hover': {
-                borderColor: 'primary.dark',
-                bgcolor: 'action.hover'
-            }
-        }}>
-                Execution History
+    return (<Box sx={{ minHeight: '92vh', py: 3 }}>
+      <Container maxWidth={false} sx={{ px: { xs: 2.5, md: 3.5 } }}>
+        <PageHeader
+          title="Workflow Definitions"
+          subtitle="Manage, version, and govern enterprise decision structures across operational circles."
+          badge={`${filteredWorkflows.length} Total`}
+          actions={
+            <>
+              <Badge badgeContent={executions.length} color="success" max={99}>
+                <Button variant="outlined" startIcon={<PlayCircle size={16}/>} onClick={() => setHistoryOpen(true)}>
+                  Execution History
+                </Button>
+              </Badge>
+              <Button variant="contained" color="primary" startIcon={<Plus size={16}/>} onClick={onOpenCreate}>
+                Create Workflow
               </Button>
-            </Badge>
-            <Button variant="contained" color="primary" startIcon={<Plus size={18}/>} onClick={onOpenCreate} sx={{
-            fontWeight: 500,
-            boxShadow: 'none'
-        }}>
-              Create Workflow
-            </Button>
-          </Box>
-        </Box>
+            </>
+          }
+        />
 
         {/* Workflow Table Card */}
         <Card sx={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}>
           {/* Controls bar: Search, Circle Filter, Sort By */}
-          <Box sx={{ p: 2.5, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid', borderColor: 'divider', bgcolor: 'rgba(255,255,255,0.01)', gap: 2 }}>
+          <Box sx={{ px: 2, py: 1.5, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid', borderColor: 'divider', gap: 1.5 }}>
             <TextField
               size="small"
               placeholder="Search workflows by key, name..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <Search size={18} color="#82838E" />
-                  </InputAdornment>
-                ),
-                sx: {
-                  borderRadius: 2,
-                  bgcolor: 'rgba(0,0,0,0.05)',
-                  width: 320,
-                  '.MuiOutlinedInput-notchedOutline': {
-                    borderColor: 'divider'
-                  }
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <Search size={15} style={{ opacity: 0.6 }} />
+                    </InputAdornment>
+                  ),
                 }
               }}
+              sx={{ width: { xs: '100%', sm: 320 } }}
             />
 
             <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
@@ -221,22 +194,22 @@ export const ManageWorkflowsPage = ({ onOpenCreate, onOpenVersions, onDeleteWork
                   displayEmpty
                   sx={{ borderRadius: 2, fontSize: '13px', fontWeight: 500 }}
                 >
-                  <MenuItem value="updatedAt_desc" sx={{ fontSize: '13px' }}>📅 Updated (Newest First)</MenuItem>
-                  <MenuItem value="updatedAt_asc" sx={{ fontSize: '13px' }}>📅 Updated (Oldest First)</MenuItem>
-                  <MenuItem value="name_asc" sx={{ fontSize: '13px' }}>🔤 Name (A → Z)</MenuItem>
-                  <MenuItem value="name_desc" sx={{ fontSize: '13px' }}>🔤 Name (Z → A)</MenuItem>
-                  <MenuItem value="key_asc" sx={{ fontSize: '13px' }}>🔑 Key (A → Z)</MenuItem>
-                  <MenuItem value="key_desc" sx={{ fontSize: '13px' }}>🔑 Key (Z → A)</MenuItem>
-                  <MenuItem value="versions_desc" sx={{ fontSize: '13px' }}>🔢 Most Versions</MenuItem>
-                  <MenuItem value="versions_asc" sx={{ fontSize: '13px' }}>🔢 Fewest Versions</MenuItem>
-                  <MenuItem value="activeVersion_desc" sx={{ fontSize: '13px' }}>🏷️ Active Version (Highest)</MenuItem>
+                  <MenuItem value="updatedAt_desc" sx={{ fontSize: '13px' }}>Updated (Newest First)</MenuItem>
+                  <MenuItem value="updatedAt_asc" sx={{ fontSize: '13px' }}>Updated (Oldest First)</MenuItem>
+                  <MenuItem value="name_asc" sx={{ fontSize: '13px' }}>Name (A to Z)</MenuItem>
+                  <MenuItem value="name_desc" sx={{ fontSize: '13px' }}>Name (Z to A)</MenuItem>
+                  <MenuItem value="key_asc" sx={{ fontSize: '13px' }}>Key (A to Z)</MenuItem>
+                  <MenuItem value="key_desc" sx={{ fontSize: '13px' }}>Key (Z to A)</MenuItem>
+                  <MenuItem value="versions_desc" sx={{ fontSize: '13px' }}>Most Versions</MenuItem>
+                  <MenuItem value="versions_asc" sx={{ fontSize: '13px' }}>Fewest Versions</MenuItem>
+                  <MenuItem value="activeVersion_desc" sx={{ fontSize: '13px' }}>Active Version (Highest)</MenuItem>
                 </Select>
               </FormControl>
             </Box>
           </Box>
 
           <TableContainer component={Paper} sx={{ bgcolor: 'transparent', boxShadow: 'none', borderRadius: 0 }}>
-            <Table>
+            <Table size="small">
               <TableHead sx={{ bgcolor: 'rgba(0,0,0,0.02)' }}>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 600 }}>
@@ -317,42 +290,50 @@ export const ManageWorkflowsPage = ({ onOpenCreate, onOpenVersions, onDeleteWork
                         </Typography>
                       </TableCell>
                       <TableCell>
-                        <Chip label={row.key} size="small" sx={{ fontFamily: 'monospace', fontWeight: 400, bgcolor: 'action.selected', border: '1px solid', borderColor: 'divider' }}/>
+                        <Typography variant="caption" sx={{ fontFamily: 'monospace', fontSize: '12px', color: 'text.secondary' }}>
+                          {row.key}
+                        </Typography>
                       </TableCell>
                       <TableCell>
                         {renderCircleScope(row.circleId)}
                       </TableCell>
                       <TableCell>
-                        {row.activeVersion ? (<Chip label={`v${row.activeVersion}`} color="success" size="small" sx={{ fontWeight: 500 }}/>) : (<Chip label="None" size="small" sx={{ fontStyle: 'italic', bgcolor: 'action.disabledBackground' }}/>)}
+                        {row.activeVersion ? (
+                          <StatusBadge status="ACTIVE" label={`v${row.activeVersion}`} />
+                        ) : (
+                          <StatusBadge status="DRAFT" label="None" />
+                        )}
                       </TableCell>
                       <TableCell>
-                        <Typography variant="body2" color="text.primary">{row.versions?.length || 0}</Typography>
+                        <Typography variant="body2" color="text.primary" sx={{ fontSize: '13px' }}>{row.versions?.length || 0}</Typography>
                       </TableCell>
                       <TableCell>
-                        <Typography variant="body2" color="text.secondary">
+                        <Typography variant="body2" color="text.secondary" sx={{ fontSize: '13px', fontFamily: 'monospace' }}>
                           {new Date(row.updatedAt).toLocaleDateString()}
                         </Typography>
                       </TableCell>
                       <TableCell align="right">
-                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                          {row.activeVersion && (<Tooltip title="Run Workflow">
-                              <IconButton onClick={() => handleRunWorkflow(row)} size="small" sx={{ border: '1px solid rgba(16,185,129,0.2)', bgcolor: 'rgba(16,185,129,0.05)', color: '#10b981' }}>
-                                <Play size={16}/>
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 0.5 }}>
+                          {row.activeVersion && (
+                            <Tooltip title="Run Workflow">
+                              <IconButton onClick={() => handleRunWorkflow(row)} size="small" sx={{ color: 'success.main' }}>
+                                <Play size={15} />
                               </IconButton>
-                            </Tooltip>)}
+                            </Tooltip>
+                          )}
                           <Tooltip title="Manage Versions">
-                            <IconButton onClick={() => onOpenVersions(row)} color="primary" size="small" sx={{ border: '1px solid', borderColor: 'divider', bgcolor: 'action.hover' }}>
-                              <History size={16}/>
+                            <IconButton onClick={() => onOpenVersions(row)} size="small" sx={{ color: 'text.secondary', '&:hover': { color: 'primary.main' } }}>
+                              <History size={15} />
                             </IconButton>
                           </Tooltip>
                           <Tooltip title="Copy/Clone Workflow">
-                            <IconButton onClick={() => onOpenCopy(row)} color="secondary" size="small" sx={{ border: '1px solid', borderColor: 'divider', bgcolor: 'action.hover' }}>
-                              <Copy size={16}/>
+                            <IconButton onClick={() => onOpenCopy(row)} size="small" sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary' } }}>
+                              <Copy size={15} />
                             </IconButton>
                           </Tooltip>
                           <Tooltip title="Delete Workflow">
-                            <IconButton onClick={() => onDeleteWorkflow(row.id)} color="error" size="small" sx={{ border: '1px solid', borderColor: 'divider', bgcolor: 'action.hover' }}>
-                              <Trash2 size={16}/>
+                            <IconButton onClick={() => onDeleteWorkflow(row.id)} size="small" sx={{ color: 'text.secondary', '&:hover': { color: 'error.main' } }}>
+                              <Trash2 size={15} />
                             </IconButton>
                           </Tooltip>
                         </Box>
