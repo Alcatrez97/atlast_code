@@ -1,6 +1,7 @@
 package com.vi.atlas.workflow.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vi.atlas.workflow.config.CorrelationContext;
 import com.vi.atlas.workflow.entity.EventDefinition;
 import com.vi.atlas.workflow.repository.EventDefinitionRepository;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -110,6 +111,7 @@ public class DynamicKafkaConsumerService implements DisposableBean {
         Object rawVal = record.value();
         String recordKey = record.key();
 
+        CorrelationContext.bindFromHeaders(record.headers());
         log.info("Dynamic Kafka event received: topic={}, key={}, value={}", topic, recordKey, rawVal);
 
         try {
@@ -159,6 +161,8 @@ public class DynamicKafkaConsumerService implements DisposableBean {
 
         } catch (Exception ex) {
             log.error("Failed to process dynamic Kafka message on topic {}: {}", topic, ex.getMessage(), ex);
+        } finally {
+            CorrelationContext.clear();
         }
     }
 
