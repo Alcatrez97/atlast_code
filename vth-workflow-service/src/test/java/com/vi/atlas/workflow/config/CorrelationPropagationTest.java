@@ -62,4 +62,21 @@ public class CorrelationPropagationTest {
         assertNull(CorrelationContext.get());
         assertNull(MDC.get(CorrelationContext.HEADER_NAME));
     }
+
+    @Test
+    public void testNullAndReadOnlyHeadersNeverThrowExceptions() {
+        assertNull(CorrelationContext.bindFromHeaders(null));
+        assertNull(CorrelationContext.extractFromHeaders(null));
+
+        CorrelationContext.set("corr-safe-check");
+        RecordHeaders readOnlyHeaders = new RecordHeaders();
+        readOnlyHeaders.setReadOnly();
+
+        try (CorrelationProducerInterceptor interceptor = new CorrelationProducerInterceptor()) {
+            assertNull(interceptor.onSend(null));
+            ProducerRecord<String, Object> roRecord =
+                    new ProducerRecord<>("workflow-events", 0, "k", "v", readOnlyHeaders);
+            assertSame(roRecord, assertDoesNotThrow(() -> interceptor.onSend(roRecord)));
+        }
+    }
 }

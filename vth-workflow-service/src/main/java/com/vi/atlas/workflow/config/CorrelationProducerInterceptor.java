@@ -4,13 +4,15 @@ import org.apache.kafka.clients.producer.ProducerInterceptor;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.clients.producer.RecordMetadata;
 import org.apache.kafka.common.header.Header;
+import org.apache.kafka.common.header.Headers;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 /**
  * Kafka {@link ProducerInterceptor} that propagates the active {@code x-correlation-id}
- * from {@link CorrelationContext} into every outgoing Kafka message header.
+ * from {@link CorrelationContext} into every outgoing Kafka message header without
+ * ever throwing exceptions (e.g. if headers are null or read-only).
  */
 public class CorrelationProducerInterceptor implements ProducerInterceptor<String, Object> {
 
@@ -19,21 +21,26 @@ public class CorrelationProducerInterceptor implements ProducerInterceptor<Strin
         if (record == null) {
             return null;
         }
-        String corrId = CorrelationContext.get();
-        if (corrId != null && !corrId.isBlank()) {
-            boolean alreadyPresent = false;
-            for (Header header : record.headers()) {
-                if (CorrelationContext.HEADER_NAME.equalsIgnoreCase(header.key())) {
-                    alreadyPresent = true;
-                    break;
+        try {
+            String corrId = CorrelationContext.get();
+            Headers headers = record.headers();
+            if (corrId != null && !corrId.isBlank() && headers != null) {
+                boolean alreadyPresent = false;
+                for (Header header : headers) {
+                    if (header != null && CorrelationContext.HEADER_NAME.equalsIgnoreCase(header.key())) {
+                        alreadyPresent = true;
+                        break;
+                    }
+                }
+                if (!alreadyPresent) {
+                    headers.add(
+                            CorrelationContext.HEADER_NAME,
+                            corrId.getBytes(StandardCharsets.UTF_8)
+                    );
                 }
             }
-            if (!alreadyPresent) {
-                record.headers().add(
-                        CorrelationContext.HEADER_NAME,
-                        corrId.getBytes(StandardCharsets.UTF_8)
-                );
-            }
+        } catch (Exception ignored) {
+            // Do not fail Kafka sends if headers are read-only or unavailable
         }
         return record;
     }

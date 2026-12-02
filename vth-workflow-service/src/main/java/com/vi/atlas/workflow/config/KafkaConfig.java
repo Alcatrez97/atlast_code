@@ -138,7 +138,9 @@ public class KafkaConfig {
             @Override
             public ConsumerRecord<String, Object> intercept(ConsumerRecord<String, Object> record,
                                                             Consumer<String, Object> consumer) {
-                CorrelationContext.bindFromHeaders(record.headers());
+                if (record != null) {
+                    CorrelationContext.bindFromHeaders(record.headers());
+                }
                 return record;
             }
 
