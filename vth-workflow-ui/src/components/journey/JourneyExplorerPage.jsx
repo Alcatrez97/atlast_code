@@ -7,7 +7,7 @@ import {
 } from '@mui/material';
 import {
   AlertTriangle, Check, CheckCircle2, ChevronDown, ChevronRight, Clock, Copy,
-  Database, Eye, FileJson, RefreshCw, Search, Terminal, X, XCircle
+  Database, Eye, FileJson, Layers, RefreshCw, Search, Terminal, X, XCircle
 } from 'lucide-react';
 import { EmptyState, PageHeader, StatusBadge } from '../ui';
 
@@ -187,6 +187,7 @@ export const JourneyExplorerPage = ({ onShowNotification }) => {
   const [loadingJourney, setLoadingJourney] = useState(false);
   const [journeyData, setJourneyData] = useState(null);
   const [activeTab, setActiveTab] = useState('TIMELINE');
+  const [expandedSources, setExpandedSources] = useState({});
 
   // Source grid state
   const [gridData, setGridData] = useState(null);
@@ -275,6 +276,7 @@ export const JourneyExplorerPage = ({ onShowNotification }) => {
   const openJourneyInstance = async (instanceRef) => {
     setLoadingJourney(true);
     setActiveTab('TIMELINE');
+    setExpandedSources({});
     setGridData(null);
     try {
       const res = await fetch(`/api/journeys/${encodeURIComponent(selectedJourney)}/instances/${encodeURIComponent(instanceRef)}`);
@@ -365,6 +367,26 @@ export const JourneyExplorerPage = ({ onShowNotification }) => {
     if (!b.timestamp) return -1;
     return new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
   });
+
+  const groupedTimeline = sortedTimeline.reduce((acc, ev) => {
+    const key = ev.sourceId || ev.sourceLabel || ev.eventId;
+    let group = acc.find(g => g.sourceKey === key);
+    if (!group) {
+      group = {
+        sourceKey: key,
+        sourceId: ev.sourceId,
+        sourceLabel: ev.sourceLabel || ev.sourceId,
+        events: [],
+      };
+      acc.push(group);
+    }
+    group.events.push(ev);
+    return acc;
+  }, []);
+
+  const toggleSourceGroup = (sourceKey) => {
+    setExpandedSources(prev => ({ ...prev, [sourceKey]: !prev[sourceKey] }));
+  };
 
   return (
     <Box sx={{ width: '100%', px: { xs: 2.5, md: 3.5 }, py: 3 }}>
@@ -669,99 +691,258 @@ export const JourneyExplorerPage = ({ onShowNotification }) => {
                   </Box>
                 ) : (
                   <Box>
-                    {sortedTimeline.map((ev, index) => {
-                      const statusForBadge = ev.rawStatus || ev.semanticStatus || 'INFO';
-                      const dotColor =
-                        ev.semanticStatus === 'FAILED' ? '#EF4444'
-                          : ev.semanticStatus === 'SUCCESS' ? '#10B981'
-                            : ev.semanticStatus === 'PENDING' ? '#F59E0B'
-                              : '#3B82F6';
+                    {groupedTimeline.map((group, groupIdx) => {
+                      const hasMultiple = group.events.length > 1;
+                      const isExpanded = Boolean(expandedSources[group.sourceKey]);
+                      const latestEv = group.events[group.events.length - 1];
+                      const sourceMeta = (journeyData.sources || []).find(s => s.sourceId === group.sourceId);
+
+                      const hasFailed = group.events.some(e => e.semanticStatus === 'FAILED');
+                      const hasPending = group.events.some(e => e.semanticStatus === 'PENDING');
+                      const hasSuccess = group.events.some(e => e.semanticStatus === 'SUCCESS');
+                      const groupDotColor = hasFailed
+                        ? '#EF4444'
+                        : hasPending
+                          ? '#F59E0B'
+                          : hasSuccess
+                            ? '#10B981'
+                            : '#3B82F6';
+
+                      const renderEventRow = (ev, idx, total, nested = false) => {
+                        const statusForBadge = ev.rawStatus || ev.semanticStatus || 'INFO';
+                        const dotColor =
+                          ev.semanticStatus === 'FAILED' ? '#EF4444'
+                            : ev.semanticStatus === 'SUCCESS' ? '#10B981'
+                              : ev.semanticStatus === 'PENDING' ? '#F59E0B'
+                                : '#3B82F6';
+
+                        return (
+                          <Box
+                            key={ev.eventId}
+                            onClick={() => openRecordInspector(ev.sourceId, ev.recordRef, ev.title)}
+                            sx={{
+                              px: nested ? 2.5 : 2.5,
+                              pl: nested ? 5 : 2.5,
+                              py: 1.35,
+                              display: 'flex',
+                              alignItems: { xs: 'flex-start', sm: 'center' },
+                              justifyContent: 'space-between',
+                              flexDirection: { xs: 'column', sm: 'row' },
+                              gap: 1.5,
+                              cursor: 'pointer',
+                              bgcolor: nested ? 'action.hover' : 'transparent',
+                              borderTop: nested ? '1px solid' : 'none',
+                              borderColor: 'divider',
+                              transition: 'background-color 0.12s ease',
+                              '&:hover': { bgcolor: nested ? 'action.selected' : 'action.hover' },
+                            }}
+                          >
+                            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, minWidth: 0, flexGrow: 1 }}>
+                              <Box
+                                sx={{
+                                  width: nested ? 7 : 8,
+                                  height: nested ? 7 : 8,
+                                  borderRadius: '50%',
+                                  bgcolor: dotColor,
+                                  mt: '6px',
+                                  flexShrink: 0,
+                                }}
+                              />
+                              <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                                  <Typography variant="body1" sx={{ fontSize: '13.5px', fontWeight: 600 }}>
+                                    {ev.title}
+                                  </Typography>
+                                  {!nested && (
+                                    <Button
+                                      size="small"
+                                      variant="outlined"
+                                      startIcon={<Layers size={11} />}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (sourceMeta?.gridEnabled) {
+                                          handleTabChange(null, ev.sourceId);
+                                        } else {
+                                          openRecordInspector(ev.sourceId, ev.recordRef, ev.title);
+                                        }
+                                      }}
+                                      sx={{
+                                        minHeight: 20,
+                                        height: 20,
+                                        px: 1,
+                                        py: 0,
+                                        fontSize: '11px',
+                                        fontWeight: 500,
+                                        borderColor: 'divider',
+                                        color: 'text.secondary',
+                                      }}
+                                    >
+                                      {ev.sourceLabel} · {sourceMeta?.recordCount || 1} {((sourceMeta?.recordCount || 1) === 1) ? 'entry' : 'entries'}
+                                    </Button>
+                                  )}
+                                </Box>
+
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mt: 0.4 }}>
+                                  {nested && (
+                                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: '12px', fontWeight: 500 }}>
+                                      {ev.sourceLabel}
+                                    </Typography>
+                                  )}
+                                  {ev.description && (
+                                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: '12px' }}>
+                                      {nested ? `· ${ev.description}` : ev.description}
+                                    </Typography>
+                                  )}
+                                  {ev.summaryFields && Object.entries(ev.summaryFields).map(([fk, fv], fIdx) => (
+                                    <Typography
+                                      key={fk}
+                                      variant="caption"
+                                      color="text.secondary"
+                                      sx={{ fontSize: '12px', fontFamily: isMonoKey(fk) ? 'monospace' : 'inherit' }}
+                                    >
+                                      {(nested || ev.description || fIdx > 0) ? '· ' : ''}{fk}:{' '}
+                                      <Box component="span" sx={{ color: 'text.primary' }}>{fv !== null && fv !== undefined ? String(fv) : '—'}</Box>
+                                    </Typography>
+                                  ))}
+                                </Box>
+                              </Box>
+                            </Box>
+
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 1.5,
+                                flexShrink: 0,
+                                pl: { xs: 2.5, sm: 0 },
+                              }}
+                            >
+                              {ev.rawStatus && <StatusBadge status={statusForBadge} />}
+                              {ev.undated && <StatusBadge status="PENDING" label="Undated" />}
+                              <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', fontSize: '12px' }}>
+                                {formatTimestamp(ev.timestamp)}
+                              </Typography>
+                              <Button
+                                size="small"
+                                variant="text"
+                                startIcon={<Eye size={13} />}
+                                sx={{ minWidth: 'auto', px: 1, py: 0.25, fontSize: '12px', color: 'text.secondary', '&:hover': { color: 'primary.main' } }}
+                              >
+                                Inspect
+                              </Button>
+                            </Box>
+                          </Box>
+                        );
+                      };
 
                       return (
                         <Box
-                          key={ev.eventId}
-                          onClick={() => openRecordInspector(ev.sourceId, ev.recordRef, ev.title)}
+                          key={group.sourceKey}
                           sx={{
-                            px: 2.5,
-                            py: 1.5,
-                            display: 'flex',
-                            alignItems: { xs: 'flex-start', sm: 'center' },
-                            justifyContent: 'space-between',
-                            flexDirection: { xs: 'column', sm: 'row' },
-                            gap: 1.5,
-                            cursor: 'pointer',
-                            borderBottom: index < sortedTimeline.length - 1 ? '1px solid' : 'none',
+                            borderBottom: groupIdx < groupedTimeline.length - 1 ? '1px solid' : 'none',
                             borderColor: 'divider',
-                            transition: 'background-color 0.12s ease',
-                            '&:hover': { bgcolor: 'action.hover' },
                           }}
                         >
-                          {/* Left: Status dot + Title + Secondary Source & Identifiers */}
-                          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, minWidth: 0, flexGrow: 1 }}>
-                            <Box
-                              sx={{
-                                width: 8,
-                                height: 8,
-                                borderRadius: '50%',
-                                bgcolor: dotColor,
-                                mt: '6px',
-                                flexShrink: 0,
-                              }}
-                            />
-                            <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                                <Typography variant="body1" sx={{ fontSize: '13.5px', fontWeight: 600 }}>
-                                  {ev.title}
-                                </Typography>
-                              </Box>
+                          {!hasMultiple ? (
+                            renderEventRow(group.events[0], 0, 1, false)
+                          ) : (
+                            <>
+                              {/* Accordion Header Row for Multi-Entry Source */}
+                              <Box
+                                onClick={() => toggleSourceGroup(group.sourceKey)}
+                                sx={{
+                                  px: 2.5,
+                                  py: 1.5,
+                                  display: 'flex',
+                                  alignItems: { xs: 'flex-start', sm: 'center' },
+                                  justifyContent: 'space-between',
+                                  flexDirection: { xs: 'column', sm: 'row' },
+                                  gap: 1.5,
+                                  cursor: 'pointer',
+                                  transition: 'background-color 0.12s ease',
+                                  '&:hover': { bgcolor: 'action.hover' },
+                                }}
+                              >
+                                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, minWidth: 0, flexGrow: 1 }}>
+                                  <Box
+                                    sx={{
+                                      width: 8,
+                                      height: 8,
+                                      borderRadius: '50%',
+                                      bgcolor: groupDotColor,
+                                      mt: '6px',
+                                      flexShrink: 0,
+                                    }}
+                                  />
+                                  <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                                      <Typography variant="body1" sx={{ fontSize: '13.5px', fontWeight: 600 }}>
+                                        {group.sourceLabel}
+                                      </Typography>
+                                      <Button
+                                        size="small"
+                                        variant="outlined"
+                                        startIcon={<Layers size={11} />}
+                                        endIcon={isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          toggleSourceGroup(group.sourceKey);
+                                        }}
+                                        sx={{
+                                          minHeight: 22,
+                                          height: 22,
+                                          px: 1,
+                                          py: 0,
+                                          fontSize: '11px',
+                                          fontWeight: 500,
+                                          borderColor: isExpanded ? 'primary.main' : 'divider',
+                                          color: isExpanded ? 'primary.main' : 'text.secondary',
+                                        }}
+                                      >
+                                        {group.events.length} entries
+                                      </Button>
+                                    </Box>
+                                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: '12px', display: 'block', mt: 0.4 }}>
+                                      Latest: {latestEv.title}
+                                      {latestEv.description ? ` · ${latestEv.description}` : ''}
+                                    </Typography>
+                                  </Box>
+                                </Box>
 
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mt: 0.4 }}>
-                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '12px', fontWeight: 500 }}>
-                                  {ev.sourceLabel}
-                                </Typography>
-                                {ev.description && (
-                                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '12px' }}>
-                                    · {ev.description}
+                                <Box
+                                  sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 1.5,
+                                    flexShrink: 0,
+                                    pl: { xs: 2.5, sm: 0 },
+                                  }}
+                                >
+                                  {(latestEv.rawStatus || latestEv.semanticStatus) && (
+                                    <StatusBadge status={latestEv.rawStatus || latestEv.semanticStatus} />
+                                  )}
+                                  <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', fontSize: '12px' }}>
+                                    {formatTimestamp(latestEv.timestamp)}
                                   </Typography>
-                                )}
-                                {ev.summaryFields && Object.entries(ev.summaryFields).map(([fk, fv]) => (
-                                  <Typography
-                                    key={fk}
-                                    variant="caption"
-                                    color="text.secondary"
-                                    sx={{ fontSize: '12px', fontFamily: isMonoKey(fk) ? 'monospace' : 'inherit' }}
+                                  <Button
+                                    size="small"
+                                    variant="text"
+                                    endIcon={isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                                    sx={{ minWidth: 'auto', px: 1, py: 0.25, fontSize: '12px', color: 'text.secondary' }}
                                   >
-                                    · {fk}: <Box component="span" sx={{ color: 'text.primary' }}>{fv !== null && fv !== undefined ? String(fv) : '—'}</Box>
-                                  </Typography>
-                                ))}
+                                    {isExpanded ? 'Collapse' : 'Expand'}
+                                  </Button>
+                                </Box>
                               </Box>
-                            </Box>
-                          </Box>
 
-                          {/* Right: Status + Timestamp + Inspect */}
-                          <Box
-                            sx={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 1.5,
-                              flexShrink: 0,
-                              pl: { xs: 2.5, sm: 0 },
-                            }}
-                          >
-                            {ev.rawStatus && <StatusBadge status={statusForBadge} />}
-                            {ev.undated && <StatusBadge status="PENDING" label="Undated" />}
-                            <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', fontSize: '12px' }}>
-                              {formatTimestamp(ev.timestamp)}
-                            </Typography>
-                            <Button
-                              size="small"
-                              variant="text"
-                              startIcon={<Eye size={13} />}
-                              sx={{ minWidth: 'auto', px: 1, py: 0.25, fontSize: '12px', color: 'text.secondary', '&:hover': { color: 'primary.main' } }}
-                            >
-                              Inspect
-                            </Button>
-                          </Box>
+                              {/* Accordion Body: All Entries Under Same Source Row */}
+                              <Collapse in={isExpanded} unmountOnExit>
+                                <Box sx={{ borderLeft: '2px solid', borderColor: 'primary.main', ml: 3 }}>
+                                  {group.events.map((ev, idx) => renderEventRow(ev, idx, group.events.length, true))}
+                                </Box>
+                              </Collapse>
+                            </>
+                          )}
                         </Box>
                       );
                     })}
