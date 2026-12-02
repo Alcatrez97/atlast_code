@@ -71,11 +71,12 @@ export const BucketRegistryPage = ({ onShowNotification }) => {
     setDrawerOpen(true);
   };
 
-  const filtered = buckets.filter(b =>
-    b.bucketCode?.toLowerCase().includes(search.toLowerCase()) ||
-    b.bucketName?.toLowerCase().includes(search.toLowerCase()) ||
-    b.description?.toLowerCase().includes(search.toLowerCase()) ||
-    b.ownerGroup?.toLowerCase().includes(search.toLowerCase())
+  const q = (search || '').trim().toLowerCase();
+  const filtered = !q ? buckets : buckets.filter(b =>
+    b.bucketCode?.toLowerCase().includes(q) ||
+    b.bucketName?.toLowerCase().includes(q) ||
+    b.description?.toLowerCase().includes(q) ||
+    b.ownerGroup?.toLowerCase().includes(q)
   );
 
   return (
@@ -98,7 +99,7 @@ export const BucketRegistryPage = ({ onShowNotification }) => {
 
       <SearchToolbar
         value={search}
-        onChange={setSearch}
+        onChange={(e) => setSearch(e.target.value)}
         placeholder="Filter by bucket code, name, description, or owner group..."
         rightSlot={
           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, px: 1 }}>

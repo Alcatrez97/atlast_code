@@ -638,7 +638,6 @@ CREATE TABLE POSTPAID_ONBOARD_CAF (
     caf_id                  NUMBER(19,0) NOT NULL,
     form_status             VARCHAR2(100 CHAR),
     circle_id               NUMBER(10,0),
-    group_id                VARCHAR2(100 CHAR),
     is_group                VARCHAR2(1 CHAR),
     is_primary_number       VARCHAR2(1 CHAR),
     updated_date            TIMESTAMP(6) DEFAULT SYSTIMESTAMP NOT NULL,
@@ -646,13 +645,13 @@ CREATE TABLE POSTPAID_ONBOARD_CAF (
 );
 
 CREATE INDEX idx_poc_form_status ON POSTPAID_ONBOARD_CAF(form_status);
-CREATE INDEX idx_poc_group_id ON POSTPAID_ONBOARD_CAF(group_id);
 
 -- 16b. POSTPAID ONBOARD RED FAMILY DTL TABLE
 CREATE TABLE postpaid_onboard_red_family_dtl (
     red_family_dtl_id       NUMBER(19,0) NOT NULL,
     msisdn                  VARCHAR2(30 CHAR),
     caf_id                  NUMBER(19,0) NOT NULL,
+    group_id                VARCHAR2(100 CHAR),
     circle_id               NUMBER(10,0),
     is_active               VARCHAR2(1 CHAR) DEFAULT 'Y' NOT NULL,
     is_deleted              VARCHAR2(1 CHAR) DEFAULT 'N' NOT NULL,
@@ -666,6 +665,7 @@ CREATE TABLE postpaid_onboard_red_family_dtl (
 
 CREATE SEQUENCE seq_postpaid_onboard_red_family_dtl START WITH 1 INCREMENT BY 1 NOCACHE NOCYCLE;
 CREATE INDEX idx_red_fam_dtl_caf ON postpaid_onboard_red_family_dtl(caf_id);
+CREATE INDEX idx_red_fam_dtl_group ON postpaid_onboard_red_family_dtl(group_id);
 CREATE INDEX idx_red_fam_dtl_active ON postpaid_onboard_red_family_dtl(caf_id, is_active, is_deleted);
 
 

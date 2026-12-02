@@ -18,9 +18,6 @@ public class CustomerForm {
     @Column(name = "circle_id")
     private Integer circleId;
 
-    @Column(name = "group_id", length = 100)
-    private String groupId;
-
     @Convert(converter = YNBooleanConverter.class)
     @Column(name = "is_group", length = 1)
     private Boolean isGroup;
@@ -84,14 +81,6 @@ public class CustomerForm {
 
     public void setCircleId(Integer circleId) {
         this.circleId = circleId;
-    }
-
-    public String getGroupId() {
-        return groupId;
-    }
-
-    public void setGroupId(String groupId) {
-        this.groupId = groupId;
     }
 
     public Boolean getIsGroup() {

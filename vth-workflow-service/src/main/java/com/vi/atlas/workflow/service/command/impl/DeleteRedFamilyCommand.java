@@ -145,13 +145,13 @@ public class DeleteRedFamilyCommand implements WorkflowCommand {
         String actor = firstNonBlank(getStringParam(input, "resolvedBy"), "WORKFLOW_ENGINE");
         String currentInstanceId = getStringParam(input, "_instanceId");
 
-        String groupId = currentForm.getGroupId();
+        String groupId = resolveGroupId(currentForm.getId());
         boolean isPrimary = Boolean.TRUE.equals(currentForm.getIsPrimaryNumber());
 
         if (isPrimary) {
             return handlePrimaryRejection(currentForm, groupId, targetFormStatus, actor, currentInstanceId);
         }
-        return handleSecondaryRejection(currentForm, groupId, targetFormStatus, topic, eventType, actor);
+        return handleSecondaryRejection(currentForm, groupId, targetFormStatus, topic, eventType, actor, currentInstanceId);
     }
 
     private Map<String, Object> handlePrimaryRejection(CustomerForm primaryForm,
@@ -159,9 +159,7 @@ public class DeleteRedFamilyCommand implements WorkflowCommand {
                                                        String targetFormStatus,
                                                        String actor,
                                                        String currentInstanceId) {
-        List<CustomerForm> groupForms = (groupId != null && !groupId.isBlank())
-                ? customerFormRepository.findByGroupId(groupId)
-                : List.of(primaryForm);
+        List<CustomerForm> groupForms = loadGroupForms(primaryForm, groupId);
 
         List<Long> groupCafIds = groupForms.stream()
                 .map(CustomerForm::getId)
@@ -175,9 +173,7 @@ public class DeleteRedFamilyCommand implements WorkflowCommand {
             member.setFormStatus(targetFormStatus);
             customerFormRepository.save(member);
 
-            if (!Objects.equals(member.getId(), primaryForm.getId())) {
-                terminatedCount += terminateActiveWorkflowsForCaf(member.getId(), currentInstanceId);
-            }
+            terminatedCount += terminateActiveWorkflowsForCaf(member.getId(), currentInstanceId);
         }
 
         log.info("DELETE_RED_FAMILY [PRIMARY] cafId={}, groupId={}, formStatus={}, softDeletedDtls={}, terminatedInstances={}",
@@ -199,11 +195,13 @@ public class DeleteRedFamilyCommand implements WorkflowCommand {
                                                          String targetFormStatus,
                                                          String topic,
                                                          String eventType,
-                                                         String actor) {
+                                                         String actor,
+                                                         String currentInstanceId) {
         secondaryForm.setFormStatus(targetFormStatus);
         customerFormRepository.save(secondaryForm);
 
         int softDeletedCount = softDeleteFamilyDetails(List.of(secondaryForm.getId()), actor);
+        int terminatedCount = terminateActiveWorkflowsForCaf(secondaryForm.getId(), currentInstanceId);
 
         boolean allSecondariesRejected = false;
         boolean eventEmitted = false;
@@ -211,7 +209,7 @@ public class DeleteRedFamilyCommand implements WorkflowCommand {
         Integer circleId = secondaryForm.getCircleId();
 
         if (groupId != null && !groupId.isBlank()) {
-            List<CustomerForm> groupForms = customerFormRepository.findByGroupId(groupId);
+            List<CustomerForm> groupForms = loadGroupForms(secondaryForm, groupId);
             CustomerForm primaryForm = groupForms.stream()
                     .filter(f -> Boolean.TRUE.equals(f.getIsPrimaryNumber()))
                     .findFirst()
@@ -240,8 +238,8 @@ public class DeleteRedFamilyCommand implements WorkflowCommand {
             eventEmitted = emitAllSecondaryRejectedEvent(topic, eventType, groupId, circleId, primaryCafId, secondaryForm.getId());
         }
 
-        log.info("DELETE_RED_FAMILY [SECONDARY] cafId={}, groupId={}, formStatus={}, softDeletedDtls={}, allSecondariesRejected={}, eventEmitted={}",
-                secondaryForm.getId(), groupId, targetFormStatus, softDeletedCount, allSecondariesRejected, eventEmitted);
+        log.info("DELETE_RED_FAMILY [SECONDARY] cafId={}, groupId={}, formStatus={}, softDeletedDtls={}, terminatedInstances={}, allSecondariesRejected={}, eventEmitted={}",
+                secondaryForm.getId(), groupId, targetFormStatus, softDeletedCount, terminatedCount, allSecondariesRejected, eventEmitted);
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("deleted", true);
@@ -251,9 +249,38 @@ public class DeleteRedFamilyCommand implements WorkflowCommand {
         result.put("circleId", circleId);
         result.put("formStatus", targetFormStatus);
         result.put("softDeletedDtlCount", softDeletedCount);
+        result.put("terminatedInstances", terminatedCount);
         result.put("allSecondariesRejected", allSecondariesRejected);
         result.put("eventEmitted", eventEmitted);
         return result;
+    }
+
+    private String resolveGroupId(Long cafId) {
+        if (cafId == null) {
+            return null;
+        }
+        return redFamilyDtlRepository.findByCafId(cafId).stream()
+                .map(PostpaidOnboardRedFamilyDtl::getGroupId)
+                .filter(g -> g != null && !g.isBlank())
+                .findFirst()
+                .orElse(null);
+    }
+
+    private List<CustomerForm> loadGroupForms(CustomerForm currentForm, String groupId) {
+        if (groupId == null || groupId.isBlank()) {
+            return List.of(currentForm);
+        }
+        Set<Long> cafIds = new LinkedHashSet<>();
+        for (PostpaidOnboardRedFamilyDtl dtl : redFamilyDtlRepository.findByGroupId(groupId)) {
+            if (dtl.getCafId() != null) {
+                cafIds.add(dtl.getCafId());
+            }
+        }
+        if (currentForm.getId() != null) {
+            cafIds.add(currentForm.getId());
+        }
+        List<CustomerForm> forms = customerFormRepository.findAllById(cafIds);
+        return forms.isEmpty() ? List.of(currentForm) : forms;
     }
 
     private int softDeleteFamilyDetails(List<Long> cafIds, String actor) {

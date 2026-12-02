@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "postpaid_onboard_red_family_dtl", indexes = {
     @Index(name = "idx_red_fam_dtl_caf", columnList = "caf_id"),
+    @Index(name = "idx_red_fam_dtl_group", columnList = "group_id"),
     @Index(name = "idx_red_fam_dtl_active", columnList = "caf_id, is_active, is_deleted")
 })
 public class PostpaidOnboardRedFamilyDtl {
@@ -29,6 +30,9 @@ public class PostpaidOnboardRedFamilyDtl {
 
     @Column(name = "caf_id", nullable = false)
     private Long cafId;
+
+    @Column(name = "group_id", length = 100)
+    private String groupId;
 
     @Column(name = "circle_id")
     private Integer circleId;
@@ -90,6 +94,9 @@ public class PostpaidOnboardRedFamilyDtl {
 
     public Long getCafId() { return cafId; }
     public void setCafId(Long cafId) { this.cafId = cafId; }
+
+    public String getGroupId() { return groupId; }
+    public void setGroupId(String groupId) { this.groupId = groupId; }
 
     public Integer getCircleId() { return circleId; }
     public void setCircleId(Integer circleId) { this.circleId = circleId; }

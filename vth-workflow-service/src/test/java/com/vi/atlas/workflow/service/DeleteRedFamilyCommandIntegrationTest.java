@@ -23,24 +23,34 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @SpringBootTest(properties = {
-    "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration"
+        "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration"
 })
 @Transactional
 @ActiveProfiles("test")
 @DirtiesContext
 public class DeleteRedFamilyCommandIntegrationTest {
 
-    @Autowired private WorkflowService workflowService;
-    @Autowired private ExecutionService executionService;
-    @Autowired private BucketResolutionService bucketResolutionService;
-    @Autowired private CommandRegistry commandRegistry;
+    @Autowired
+    private WorkflowService workflowService;
+    @Autowired
+    private ExecutionService executionService;
+    @Autowired
+    private BucketResolutionService bucketResolutionService;
+    @Autowired
+    private CommandRegistry commandRegistry;
 
-    @Autowired private CustomerFormRepository customerFormRepository;
-    @Autowired private PostpaidOnboardRedFamilyDtlRepository redFamilyDtlRepository;
-    @Autowired private WorkflowInstanceRepository instanceRepository;
-    @Autowired private EventSubscriptionRepository subscriptionRepository;
-    @Autowired private BucketExecutionRepository bucketExecutionRepository;
-    @Autowired private EntityRevertRepository entityRevertRepository;
+    @Autowired
+    private CustomerFormRepository customerFormRepository;
+    @Autowired
+    private PostpaidOnboardRedFamilyDtlRepository redFamilyDtlRepository;
+    @Autowired
+    private WorkflowInstanceRepository instanceRepository;
+    @Autowired
+    private EventSubscriptionRepository subscriptionRepository;
+    @Autowired
+    private BucketExecutionRepository bucketExecutionRepository;
+    @Autowired
+    private EntityRevertRepository entityRevertRepository;
 
     @MockBean
     private KafkaTemplate<String, Object> kafkaTemplate;
@@ -57,7 +67,8 @@ public class DeleteRedFamilyCommandIntegrationTest {
         WorkflowDefinitionDto createdDef = workflowService.createWorkflowDefinition(defDto);
         String versionId = createdDef.getVersions().get(0).getId();
 
-        // START -> BUCKET(A2) -> DECISION -> [Accept -> END] / [Reject -> COMMAND(DELETE_RED_FAMILY) -> END]
+        // START -> BUCKET(A2) -> DECISION -> [Accept -> END] / [Reject ->
+        // COMMAND(DELETE_RED_FAMILY) -> END]
         WorkflowNodeDto start = node("start", "START", "Start");
         WorkflowNodeDto bucket = node("bucket-a2", "BUCKET", "A2 Bucket");
         bucket.getData().put("bucketId", "A2");
@@ -74,14 +85,16 @@ public class DeleteRedFamilyCommandIntegrationTest {
         WorkflowNodeDto endRejected = node("end-rej", "END", "Rejected");
 
         WorkflowGraphDto graph = new WorkflowGraphDto();
-        graph.setNodes(List.of(start, bucket, decision, cmdDelete, endApproved, endRejected));
+        graph.setNodes(List.of(start, bucket, cmdDelete, endApproved, endRejected));
+        WorkflowEdgeDto acceptEdge = edge("e2", "bucket-a2", "end-ok", null);
+        acceptEdge.getData().put("outcomeType", "Accept");
+        WorkflowEdgeDto rejectEdge = edge("e3", "bucket-a2", "cmd-del-family", null);
+        rejectEdge.getData().put("outcomeType", "Reject");
         graph.setEdges(List.of(
                 edge("e1", "start", "bucket-a2", null),
-                edge("e2", "bucket-a2", "dec-1", null),
-                edge("e3", "dec-1", "end-ok", "#context['lastOutcome'] == 'Accept'"),
-                edge("e4", "dec-1", "cmd-del-family", "#context['lastOutcome'] == 'Reject'"),
-                edge("e5", "cmd-del-family", "end-rej", null)
-        ));
+                acceptEdge,
+                rejectEdge,
+                edge("e4", "cmd-del-family", "end-rej", null)));
 
         workflowService.updateDraftVersion(versionId, graph);
         workflowService.transitionVersionStatus(versionId, "REVIEW");
@@ -173,7 +186,8 @@ public class DeleteRedFamilyCommandIntegrationTest {
         String secInst1Id = startCafWorkflow(secCaf1, 14).getInstanceId();
         String secInst2Id = startCafWorkflow(secCaf2, 14).getInstanceId();
 
-        // 1. Reject first secondary -> only secCaf1 is soft-deleted; primary & secCaf2 stay WAITING; no Kafka event yet
+        // 1. Reject first secondary -> only secCaf1 is soft-deleted; primary & secCaf2
+        // stay WAITING; no Kafka event yet
         bucketResolutionService.resolveBucket(secInst1Id, "A2", "Reject", "ops_agent", "Secondary 1 rejected");
 
         assertEquals("COMPLETED", instanceRepository.findById(secInst1Id).orElseThrow().getStatus());
@@ -187,9 +201,10 @@ public class DeleteRedFamilyCommandIntegrationTest {
         assertFalse(redFamilyDtlRepository.findByCafId(secCaf1).get(0).getIsActive());
         assertTrue(redFamilyDtlRepository.findByCafId(secCaf2).get(0).getIsActive());
         assertTrue(redFamilyDtlRepository.findByCafId(primaryCaf).get(0).getIsActive());
-        verifyNoInteractions(kafkaTemplate);
+        verify(kafkaTemplate, never()).send(eq("red-family-events"), any(), any());
 
-        // 2. Reject second (last) secondary -> emits ALL_SECONDARY_REJECTED Kafka event with groupId & circleId
+        // 2. Reject second (last) secondary -> emits ALL_SECONDARY_REJECTED Kafka event
+        // with groupId & circleId
         bucketResolutionService.resolveBucket(secInst2Id, "A2", "Reject", "ops_agent", "Secondary 2 rejected");
 
         assertEquals("Deleted", customerFormRepository.findById(secCaf2).orElseThrow().getFormStatus());
@@ -218,22 +233,49 @@ public class DeleteRedFamilyCommandIntegrationTest {
         var cmd = commandRegistry.getCommand("DELETE_RED_FAMILY").orElseThrow();
         Map<String, Object> res = cmd.execute(Map.of(
                 "cafId", String.valueOf(secCaf),
-                "formStatus", "CUSTOM_CANCELLED"
-        ));
+                "formStatus", "CUSTOM_CANCELLED"));
 
         assertEquals(true, res.get("deleted"));
         assertEquals("CUSTOM_CANCELLED", customerFormRepository.findById(secCaf).orElseThrow().getFormStatus());
     }
 
+    @Test
+    public void testDeleteCommandCancelsActiveWorkflowForMentionedCaf() throws Exception {
+        String groupId = "GRP-FAM-4004";
+        long primaryCaf = 800401L;
+        long secCaf = 800402L;
+
+        seedGroupMember(primaryCaf, groupId, 19, true, "9833333301");
+        seedGroupMember(secCaf, groupId, 19, false, "9833333302");
+
+        String primaryInstId = startCafWorkflow(primaryCaf, 19).getInstanceId();
+        String secInstId = startCafWorkflow(secCaf, 19).getInstanceId();
+        assertEquals("WAITING", instanceRepository.findById(secInstId).orElseThrow().getStatus());
+        assertEquals("WAITING", instanceRepository.findById(primaryInstId).orElseThrow().getStatus());
+
+        var cmd = commandRegistry.getCommand("DELETE_RED_FAMILY").orElseThrow();
+        Map<String, Object> secRes = cmd.execute(Map.of("cafId", String.valueOf(secCaf)));
+
+        assertEquals(true, secRes.get("deleted"));
+        assertEquals(1, secRes.get("terminatedInstances"));
+        assertEquals("TERMINATED", instanceRepository.findById(secInstId).orElseThrow().getStatus());
+        assertEquals("WAITING", instanceRepository.findById(primaryInstId).orElseThrow().getStatus());
+
+        Map<String, Object> primRes = cmd.execute(Map.of("cafId", String.valueOf(primaryCaf)));
+        assertEquals(true, primRes.get("deleted"));
+        assertEquals(1, primRes.get("terminatedInstances"));
+        assertEquals("TERMINATED", instanceRepository.findById(primaryInstId).orElseThrow().getStatus());
+    }
+
     private void seedGroupMember(Long cafId, String groupId, int circleId, boolean isPrimary, String msisdn) {
         CustomerForm form = new CustomerForm(cafId, "SUBMITTED", circleId);
-        form.setGroupId(groupId);
         form.setIsGroup(true);
         form.setIsPrimaryNumber(isPrimary);
         customerFormRepository.saveAndFlush(form);
 
         PostpaidOnboardRedFamilyDtl dtl = new PostpaidOnboardRedFamilyDtl();
         dtl.setCafId(cafId);
+        dtl.setGroupId(groupId);
         dtl.setMsisdn(msisdn);
         dtl.setCircleId(circleId);
         dtl.setIsActive(true);

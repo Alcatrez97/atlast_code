@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import {
   Alert, Box, Button, Checkbox, Chip, Divider, FormControl, FormControlLabel,
   IconButton, InputLabel, List, ListItemButton, ListItemIcon, ListItemText,
-  MenuItem, Paper, Select, Tab, Tabs, TextField, Typography, useTheme
+  MenuItem, Paper, Select, Tab, Table, TableBody, TableCell, TableContainer,
+  TableHead, TableRow, Tabs, TextField, Typography, useTheme
 } from '@mui/material';
 import { ReactFlow, Background, Controls } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
@@ -638,26 +639,76 @@ export const JourneyStudioPage = ({ onShowNotification }) => {
                       </FormControl>
                     </Box>
 
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1, fontWeight: 600 }}>
-                      Columns (click to toggle lazy payload loading):
-                    </Typography>
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
-                      {(src.columns || []).map((col, cIdx) => (
-                        <Chip
-                          key={col.name}
-                          size="small"
-                          variant={col.loadOnExpand ? 'outlined' : 'filled'}
-                          color={col.sensitive ? 'warning' : 'default'}
-                          label={`${col.name}${col.loadOnExpand ? ' [Lazy]' : ''}${col.sensitive ? ' [Sensitive]' : ''}`}
-                          onClick={() => updateSource(src.id, s => {
-                            const cols = [...s.columns];
-                            cols[cIdx] = { ...col, loadOnExpand: !col.loadOnExpand };
-                            return { ...s, columns: cols };
-                          })}
-                          sx={{ fontFamily: 'monospace', fontSize: '0.72rem' }}
-                        />
-                      ))}
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1, flexWrap: 'wrap', gap: 1 }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                        Column Visibility &amp; Behavior:
+                      </Typography>
+                      <Button
+                        size="small"
+                        variant="text"
+                        onClick={() => updateSource(src.id, s => ({
+                          ...s,
+                          columns: (s.columns || []).map(c => ({
+                            ...c,
+                            showInTimeline: false,
+                            showInGrid: false,
+                            showInDetail: true,
+                          }))
+                        }))}
+                        sx={{ fontSize: '11px', py: 0.25 }}
+                      >
+                        Inspect Only (Hide All from Main)
+                      </Button>
                     </Box>
+                    <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 320 }}>
+                      <Table size="small" stickyHeader>
+                        <TableHead>
+                          <TableRow>
+                            <TableCell>Column</TableCell>
+                            <TableCell>Type</TableCell>
+                            <TableCell align="center">Timeline</TableCell>
+                            <TableCell align="center">Grid (Main)</TableCell>
+                            <TableCell align="center">Inspect</TableCell>
+                            <TableCell align="center">Lazy</TableCell>
+                            <TableCell align="center">Sensitive</TableCell>
+                          </TableRow>
+                        </TableHead>
+                        <TableBody>
+                          {(src.columns || []).map((col, cIdx) => {
+                            const toggleColProp = (prop) => updateSource(src.id, s => {
+                              const cols = [...s.columns];
+                              cols[cIdx] = { ...col, [prop]: !col[prop] };
+                              return { ...s, columns: cols };
+                            });
+                            return (
+                              <TableRow key={col.name} hover>
+                                <TableCell sx={{ fontFamily: 'monospace', fontSize: '12px', fontWeight: 500 }}>
+                                  {col.name}
+                                </TableCell>
+                                <TableCell sx={{ fontFamily: 'monospace', fontSize: '11px', color: 'text.secondary' }}>
+                                  {col.dataType || '—'}
+                                </TableCell>
+                                <TableCell align="center" sx={{ p: 0.5 }}>
+                                  <Checkbox size="small" checked={Boolean(col.showInTimeline)} onChange={() => toggleColProp('showInTimeline')} />
+                                </TableCell>
+                                <TableCell align="center" sx={{ p: 0.5 }}>
+                                  <Checkbox size="small" checked={Boolean(col.showInGrid)} onChange={() => toggleColProp('showInGrid')} />
+                                </TableCell>
+                                <TableCell align="center" sx={{ p: 0.5 }}>
+                                  <Checkbox size="small" checked={col.showInDetail !== false} onChange={() => toggleColProp('showInDetail')} />
+                                </TableCell>
+                                <TableCell align="center" sx={{ p: 0.5 }}>
+                                  <Checkbox size="small" checked={Boolean(col.loadOnExpand)} onChange={() => toggleColProp('loadOnExpand')} />
+                                </TableCell>
+                                <TableCell align="center" sx={{ p: 0.5 }}>
+                                  <Checkbox size="small" color="warning" checked={Boolean(col.sensitive)} onChange={() => toggleColProp('sensitive')} />
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    </TableContainer>
                   </Paper>
                 ))
               )}

@@ -14,6 +14,8 @@ public interface PostpaidOnboardRedFamilyDtlRepository extends JpaRepository<Pos
 
     List<PostpaidOnboardRedFamilyDtl> findByCafId(Long cafId);
 
+    List<PostpaidOnboardRedFamilyDtl> findByGroupId(String groupId);
+
     @Query("SELECT d FROM PostpaidOnboardRedFamilyDtl d WHERE d.cafId IN :cafIds " +
            "AND d.isActive = true AND (d.isDeleted IS NULL OR d.isDeleted = false)")
     List<PostpaidOnboardRedFamilyDtl> findActiveByCafIdIn(@Param("cafIds") Collection<Long> cafIds);
